@@ -218,6 +218,30 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
 .st.clear{background:#dbeafe;color:#1d4ed8}.st.quit,.st.left,.st.lost{background:#f1f5f9;color:#475569}
 .del-btn{width:32px;height:32px;border-radius:8px;background:#fef2f2;font-size:15px}
 .del-btn:hover{background:#fee2e2}
+.hint{font-size:13px;color:#64748b;font-weight:500}
+.live-box{background:#fffdf7;border:1px solid #f1e7d3;border-radius:14px;overflow:hidden}
+.lv-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:10px 14px;font-size:15px;font-weight:600}
+.lv-bar b{color:#dc2626;font-size:17px}
+.lv-dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.lv-dot.g{background:#22c55e}.lv-dot.y{background:#f59e0b}.lv-dot.b{background:#60a5fa}.lv-dot.x{background:#94a3b8}
+.lv-clock{font-size:13px;color:#64748b;font-weight:500}
+.lv-wrap{border-radius:0;box-shadow:none;max-height:70vh}
+table.lt,table.bt{min-width:720px}
+.lt th,.bt th{background:#f6f1e7;color:#57534e;text-align:center}
+.lt td{text-align:center;padding:10px}
+.lt td.nm{text-align:left}
+.ps{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:700;white-space:nowrap}
+.ps.g{background:#dcfce7;color:#15803d}.ps.y{background:#ffedd5;color:#c2410c}.ps.b{background:#dbeafe;color:#1d4ed8}.ps.x{background:#f1f5f9;color:#64748b}
+td.dim{color:#a8a29e}td.dim b{color:#a8a29e}
+td.muted{color:#94a3b8;font-size:13px}
+.emptyrow{text-align:center!important;color:#64748b;padding:24px!important}
+.bt td{text-align:center}
+.bt td.num{text-align:center}
+.bt th .arw{color:#cbd5e1;font-size:11px}
+.bt th.on{background:#efe5cf;color:#292524}.bt th.on .arw{color:#292524}
+.bt td.oncol{background:#fffbeb;font-weight:700}
+.all-rec{margin-top:18px}
+.all-rec summary{cursor:pointer;font-size:17px;font-weight:800;padding:6px 0}
 .guide{background:#fff;border-radius:14px;padding:18px;line-height:1.8;font-size:14px}
 .guide code,.guide pre{background:#f1f5f9;border-radius:6px;padding:1px 6px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
 .guide pre{padding:10px;overflow:auto;margin:6px 0}
@@ -358,46 +382,55 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
       <h1>👩‍🏫 World Country Drop · 선생님 현황판</h1>
       <span class="pill"><span class="dot" id="tDot"></span><span id="tConn">연결 중…</span></span>
       <div class="sp"></div>
-      <button class="btn btn-ghost" id="tCsv">⬇ CSV 내려받기</button>
+      <button class="btn btn-ghost" id="tCsvTop">⬇ 최고 기록 CSV</button>
       <button class="btn btn-danger" id="tClear">기록 전체 삭제</button>
       <button class="btn btn-ghost" id="tExit">나가기</button>
     </div>
     <div id="tGuide" class="guide hidden"></div>
     <div id="tMain">
-      <div class="kpis">
-        <div class="kpi"><span>지금 접속 중</span><b id="kLive">0</b></div>
-        <div class="kpi"><span>기록 수 (필터 적용)</span><b id="kCount">0</b></div>
-        <div class="kpi"><span>참여 학생 수</span><b id="kStudents">0</b></div>
-        <div class="kpi"><span>평균 점수</span><b id="kAvg">0</b></div>
-      </div>
       <div class="filters">
         <select id="fDate"><option value="today">오늘</option><option value="7">최근 7일</option><option value="all">전체 기간</option></select>
         <select id="fGrade"><option value="">전체 학년</option><option>1</option><option>2</option><option>3</option></select>
         <select id="fClass"><option value="">전체 반</option></select>
-        <select id="fCont"><option value="">전체 대륙</option></select>
+        <select id="fCont" title="순위와 모든 기록에 적용"><option value="">전체 대륙</option></select>
         <input id="fName" placeholder="이름 검색" autocomplete="off" style="width:120px">
-        <label style="font-size:14px;display:flex;align-items:center;gap:5px"><input type="checkbox" id="fBest"> 학생별 최고 기록만</label>
         <span style="flex:1"></span>
         <button class="btn btn-danger" id="tDelFiltered" style="padding:8px 12px;font-size:14px">🗑 필터된 기록 삭제</button>
       </div>
+
       <div class="sec-title">🟢 실시간 현황</div>
-      <div class="live-grid" id="liveGrid"></div>
-      <div class="sec-title">🏆 순위 <span style="font-size:13px;color:#64748b;font-weight:500" id="tRankInfo"></span>
+      <div class="live-box">
+        <div class="lv-bar"><span id="lvSummary"></span><span style="flex:1"></span><span class="lv-clock"><span class="dot on"></span> <span id="lvClock"></span></span></div>
+        <div class="tbl-wrap lv-wrap"><table class="lt">
+          <thead><tr><th id="lvHeadCls">학년-반</th><th>번호</th><th>이름</th><th>상태</th><th>게임</th><th>단계</th><th>점수</th><th>생명</th><th>마지막 신호</th></tr></thead>
+          <tbody id="lvBody"></tbody>
+        </table></div>
+      </div>
+
+      <div class="sec-title">🏅 최고 기록 <span class="hint">학생마다 대륙별 가장 높은 점수 · 🏆 클리어 · 제목을 누르면 정렬</span>
+        <span style="flex:1"></span><button class="btn btn-ghost" id="tCsvBest" style="padding:8px 14px;font-size:14px">⬇ CSV</button></div>
+      <div class="tbl-wrap"><table class="bt"><thead id="btHead"></thead><tbody id="btBody"></tbody></table></div>
+
+      <div class="sec-title">🏆 순위 <span class="hint" id="tRankInfo"></span>
         <span style="flex:1"></span><button class="btn btn-ghost" id="tRankBig" style="padding:8px 14px;font-size:14px">📺 크게 보기</button></div>
       <div class="rank-panel" id="tRankPanel">
         <div class="big-title" id="tRankBigTitle"></div>
         <button class="btn btn-ghost big-close" id="tRankClose">닫기 ✕</button>
         <ol class="rk-list" id="tRank"></ol>
       </div>
-      <div class="sec-title">📋 기록</div>
-      <div class="tbl-wrap"><table>
-        <thead><tr>
-          <th data-k="startedAt">시작 시각</th><th data-k="grade">학년</th><th data-k="cls">반</th><th data-k="num">번호</th><th data-k="name">이름</th>
-          <th data-k="continent">대륙</th><th data-k="score">점수</th><th data-k="solved">맞힌 나라</th><th data-k="level">단계</th>
-          <th data-k="wrong">오답</th><th data-k="miss">놓침</th><th data-k="playSec">플레이 시간</th><th data-k="status">상태</th><th style="cursor:default">삭제</th>
-        </tr></thead>
-        <tbody id="tBody"></tbody>
-      </table></div>
+
+      <details class="all-rec">
+        <summary>📋 모든 기록 보기 <span class="hint">한 판씩 · 확인·삭제용 · <span id="recCount"></span></span></summary>
+        <div style="text-align:right;margin:8px 0"><button class="btn btn-ghost" id="tCsv" style="padding:8px 14px;font-size:14px">⬇ 전체 기록 CSV</button></div>
+        <div class="tbl-wrap"><table id="recTable">
+          <thead><tr>
+            <th data-k="startedAt">시작 시각</th><th data-k="grade">학년</th><th data-k="cls">반</th><th data-k="num">번호</th><th data-k="name">이름</th>
+            <th data-k="continent">대륙</th><th data-k="score">점수</th><th data-k="solved">맞힌 나라</th><th data-k="level">단계</th>
+            <th data-k="wrong">오답</th><th data-k="miss">놓침</th><th data-k="playSec">플레이 시간</th><th data-k="status">상태</th><th style="cursor:default">삭제</th>
+          </tr></thead>
+          <tbody id="tBody"></tbody>
+        </table></div>
+      </details>
     </div>
   </div>
 </section>
@@ -2839,6 +2872,7 @@ const player = {grade:'',cls:'',num:'',name:''};
     Object.assign(player,{grade:+g,cls:+c,num:+n,name:nm});
     $('#selWho').textContent = `${g}학년 ${c}반 ${n}번 ${nm}`;
     showScreen('select'); scrollTo(0,0);
+    Presence.start();
   };
   $('#btnLogin').onclick = login;
   $('#infoForm').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); login(); } });
@@ -2995,6 +3029,7 @@ function startGame(contKey){
     applyLabels(); updHud();
     showBanner(`${CONTS[contKey].name}<small>${isSubset() ? levelMsg(1) : '1단계 시작!'}</small>`);
     Session.start();
+    Presence.set('playing');
   });
 }
 
@@ -3145,6 +3180,7 @@ function endGame(status){
   if (status === 'clear') S.score += S.lives * 50;
   updHud();
   Session.end(status);
+  Presence.set('result');
   $('#oTitle').textContent = status === 'clear' ? '🎉 대륙 정복!' : '게임 오버';
   $('#oSub').textContent = status === 'clear'
     ? `${CONTS[S.cont].name} ${isSubset() ? '30개 나라를 모두' : '모든 나라를'} 찾았어요! (남은 기회 보너스 +${S.lives*50})`
@@ -3156,17 +3192,17 @@ function endGame(status){
   setTimeout(() => $('#mOver').classList.add('show'), 500);
 }
 $('#oRetry').onclick = () => {$('#mOver').classList.remove('show'); startGame(S.cont);};
-$('#oHome').onclick  = () => {$('#mOver').classList.remove('show'); showScreen('select');};
+$('#oHome').onclick  = () => {$('#mOver').classList.remove('show'); showScreen('select'); Presence.set('select');};
 
 function pause(on){
   if (!S.running) return;
-  S.paused = on; $('#mPause').classList.toggle('show', on); Session.push(true);
+  S.paused = on; $('#mPause').classList.toggle('show', on); Session.push(true); Presence.set(on ? 'paused' : 'playing');
 }
 $('#btnPause').onclick = () => pause(true);
 $('#pResume').onclick = () => pause(false);
 const quit = () => {
   if (S.running){ S.running = false; S.falling.forEach(w=>w.el.remove()); S.falling=[]; Session.end('quit'); }
-  $('#mPause').classList.remove('show'); showScreen('select');
+  $('#mPause').classList.remove('show'); showScreen('select'); Presence.set('select');
 };
 $('#btnQuit').onclick = () => { if (confirm('게임을 그만할까요? 지금까지의 기록은 선생님께 전송돼요.')) quit(); };
 $('#pQuit').onclick = quit;
@@ -3198,6 +3234,42 @@ addEventListener('resize', () => {
   }, 200);
 });
 
+/* ---------------- 접속 상태 전송 (선생님 실시간 현황용, 기기에는 저장하지 않음) ---------------- */
+const Presence = {
+  key:null, state:'select', prev:'select', hb:null, pending:null,
+  start(){
+    if (!BASE) return;
+    this.key = `${player.grade}-${player.cls}-${player.num}`;
+    clearInterval(this.hb); this.hb = setInterval(() => this.send(true), 10000);
+    this.set('select');
+  },
+  set(state){
+    if (!this.key) return;
+    if (document.hidden && state !== 'left'){ this.prev = state; state = 'hidden'; }
+    this.state = state; this.send(true);
+  },
+  data(){
+    const d = {grade:player.grade, cls:player.cls, num:player.num, name:player.name, state:this.state, seen:TS};
+    if (S.cont && gameIds.length){
+      const sub = !!CONTS[S.cont].subset;
+      Object.assign(d, {cont:S.cont, level:S.level, maxLv: sub ? 5 : Math.floor((gameIds.length-1)/CONFIG.PER_LEVEL)+1, score:S.score, lives:S.lives});
+    }
+    return d;
+  },
+  send(now, keepalive){
+    if (!this.key) return;
+    if (now){ clearTimeout(this.pending); this.pending = null; Remote.req('PUT', '/presence/' + this.key, this.data(), keepalive); return; }
+    if (this.pending) return;
+    this.pending = setTimeout(() => { this.pending = null; Remote.req('PUT', '/presence/' + this.key, this.data()); }, 1000);
+  }
+};
+document.addEventListener('visibilitychange', () => {
+  if (!Presence.key) return;
+  if (document.hidden){ if (Presence.state !== 'hidden'){ Presence.prev = Presence.state; Presence.state = 'hidden'; Presence.send(true); } }
+  else if (Presence.state === 'hidden'){ Presence.state = Presence.prev || 'select'; Presence.send(true); }
+});
+addEventListener('pagehide', () => { if (Presence.key){ Presence.state = 'left'; Presence.send(true, true); } });
+
 /* ---------------- 게임 기록 전송 (기기에는 저장하지 않음) ---------------- */
 const TS = {'.sv':'timestamp'};
 const Session = {
@@ -3216,6 +3288,7 @@ const Session = {
     this.hb = setInterval(() => { if (S.running) this.push(true); }, 8000);
   },
   push(now){
+    Presence.send(now);
     if (!BASE || !S.sid) return;
     if (now){ clearTimeout(this.pending); this.pending=null; Remote.req('PATCH', '/sessions/' + S.sid, this.data()); return; }
     if (this.pending) return;
@@ -3315,7 +3388,7 @@ const Rank = {
   cont:'all', date:'today', timer:null, data:null,
   open(cont){
     if (cont) this.cont = cont;
-    showScreen('rank'); scrollTo(0,0);
+    showScreen('rank'); scrollTo(0,0); Presence.set('rank');
     $('#rkTitle').textContent = `🏆 ${player.grade}학년 ${player.cls}반 순위`;
     const cc = [['all','전체 합계']].concat(Object.keys(CONTS).map(k => [k, CONTS[k].name]));
     $('#rkConts').innerHTML = cc.map(([k,n]) => `<button class="chip ${k===this.cont?'on':''}" data-c="${k}">${n}</button>`).join('');
@@ -3345,13 +3418,25 @@ const Rank = {
 $('#rkConts').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; Rank.cont = b.dataset.c; $('#rkConts').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); Rank.render(); });
 $('#rkDates').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (!b) return; Rank.date = b.dataset.d; $('#rkDates').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); Rank.render(); });
 $('#rkRefresh').onclick = () => Rank.load();
-$('#rkBack').onclick = () => { clearInterval(Rank.timer); showScreen('select'); };
+$('#rkBack').onclick = () => { clearInterval(Rank.timer); showScreen('select'); Presence.set('select'); };
 $('#btnRank').onclick = () => Rank.open();
 $('#oRank').onclick = () => { $('#mOver').classList.remove('show'); setTimeout(() => Rank.open(S.cont), 300); };
 
 const STATUS = {playing:'플레이 중', paused:'일시정지', over:'게임 오버', clear:'클리어', quit:'중단', left:'창 닫음', lost:'연결 끊김'};
+const PSTATE = {
+  playing:['게임 중','g'], paused:['일시정지','y'], hidden:['다른 화면으로 나감','y'],
+  select:['대륙 고르는 중','b'], result:['결과 보는 중','b'], rank:['순위 보는 중','b'],
+  left:['창 닫음','x'], lost:['연결 끊김','x']
+};
+function ago(ms){
+  const s = Math.max(0, Math.round(ms/1000));
+  if (s < 5) return '방금'; if (s < 60) return s + '초 전';
+  const m = Math.floor(s/60); if (m < 60) return m + '분 전';
+  const h = Math.floor(m/60); if (h < 24) return h + '시간 전';
+  return Math.floor(h/24) + '일 전';
+}
 const Teacher = {
-  es:null, sessions:{}, offset:0, sortK:'startedAt', asc:false, timer:null, raf:0,
+  streams:[], sessions:{}, presence:{}, offset:0, sortK:'startedAt', asc:false, bSortK:'sum', bAsc:false, timer:null, raf:0,
   async open(){
     showScreen('teacher');
     const sel = $('#fCont'); if (sel.options.length === 1) for (const k in CONTS) sel.add(new Option(CONTS[k].name, k));
@@ -3366,23 +3451,27 @@ const Teacher = {
     this.connect();
     clearInterval(this.timer); this.timer = setInterval(() => this.render(), 5000);
   },
-  connect(){
-    if (this.es) this.es.close();
-    const es = this.es = new EventSource(BASE + '/sessions.json');
+  stream(path, store){
+    const es = new EventSource(BASE + path + '.json');
     const onMsg = (type) => (e) => {
       let m; try { m = JSON.parse(e.data); } catch(_){ return; }
       if (!m) return;
       const parts = m.path.split('/').filter(Boolean);
-      if (type === 'put') { if (!parts.length) this.sessions = m.data || {}; else setDeep(this.sessions, parts, m.data); }
-      else for (const k in m.data) setDeep(this.sessions, parts.concat(k.split('/').filter(Boolean)), m.data[k]);
+      if (type === 'put') { if (!parts.length) this[store] = m.data || {}; else setDeep(this[store], parts, m.data); }
+      else for (const k in m.data) setDeep(this[store], parts.concat(k.split('/').filter(Boolean)), m.data[k]);
       this.schedule();
     };
     es.addEventListener('put', onMsg('put'));
     es.addEventListener('patch', onMsg('patch'));
     es.onopen = () => { $('#tDot').className='dot on'; $('#tConn').textContent='실시간 연결됨'; };
     es.onerror = () => { $('#tDot').className='dot off'; $('#tConn').textContent='다시 연결 중…'; };
+    return es;
   },
-  close(){ if (this.es) this.es.close(); this.es = null; clearInterval(this.timer); this.sessions = {}; },
+  connect(){
+    this.streams.forEach(s => s.close());
+    this.streams = [this.stream('/sessions', 'sessions'), this.stream('/presence', 'presence')];
+  },
+  close(){ this.streams.forEach(s => s.close()); this.streams = []; clearInterval(this.timer); this.sessions = {}; this.presence = {}; },
   schedule(){ if (this.raf) return; this.raf = setTimeout(() => { this.raf = 0; this.render(); }, 300); },
   now(){ return Date.now() + this.offset; },
   rows(){
@@ -3394,34 +3483,40 @@ const Teacher = {
       return {...s, id, st, live};
     });
   },
-  filtered(){
+  filtered(ignoreCont){
     const d = $('#fDate').value, g = $('#fGrade').value, c = $('#fClass').value, ct = $('#fCont').value, nm = $('#fName').value.trim();
-    const today = new Date(); today.setHours(0,0,0,0);
-    const from = d==='today' ? today.getTime() : d==='7' ? Date.now()-7*864e5 : 0;
-    return this.rows().filter(r => (r.startedAt||0) >= from && (!g || r.grade==g) && (!c || r.cls==c) && (!ct || r.continent===ct) && (!nm || String(r.name).includes(nm)));
+    const from = dateFrom(d);
+    return this.rows().filter(r => (r.startedAt||0) >= from && (!g || r.grade==g) && (!c || r.cls==c) && (ignoreCont || !ct || r.continent===ct) && (!nm || String(r.name).includes(nm)));
   },
   render(){
     if (!$('#teacher').classList.contains('active')) return;
+    const g = $('#fGrade').value, c = $('#fClass').value, nm = $('#fName').value.trim();
     const all = this.filtered();
     // 반 목록
-    const cs = [...new Set(this.rows().map(r=>r.cls))].sort((a,b)=>a-b), fc = $('#fClass'), cur = fc.value;
-    if (fc.options.length-1 !== cs.length){ fc.innerHTML='<option value="">전체 반</option>'+cs.map(c=>`<option value="${esc(c)}">${esc(c)}반</option>`).join(''); fc.value = cur; }
+    const cs = [...new Set(this.rows().map(r=>r.cls).concat(Object.values(this.presence).map(p=>p&&p.cls)).filter(x=>x!=null))].sort((a,b)=>a-b), fc = $('#fClass'), cur = fc.value;
+    if (fc.options.length-1 !== cs.length){ fc.innerHTML='<option value="">전체 반</option>'+cs.map(x=>`<option value="${esc(x)}">${esc(x)}반</option>`).join(''); fc.value = cur; }
 
-    const live = all.filter(r => r.live).sort((a,b)=>(a.grade-b.grade)||(a.cls-b.cls)||(a.num-b.num));
-    $('#kLive').textContent = live.length;
-    $('#liveGrid').innerHTML = live.length ? live.map(r => `
-      <div class="live ${r.st}">
-        <div class="nm">${esc(r.name)} <span style="font-weight:500;font-size:13px;color:#64748b">${esc(r.grade)}-${esc(r.cls)} ${esc(r.num)}번</span></div>
-        <div class="meta">${esc(CONTS[r.continent]?.name||r.continent)} · ${STATUS[r.st]} · ${fmtSec(r.playSec)}</div>
-        <div class="row"><span>점수 <b>${r.score||0}</b></span><span>${r.level||1}단계</span><span>${'❤️'.repeat(Math.max(0,r.lives||0))||'—'}</span></div>
-        <div class="bar"><i style="width:${r.total? (r.solved/r.total*100):0}%"></i></div>
-        <div class="meta" style="margin-top:4px">맞힌 나라 ${r.solved||0}/${r.total||0} · 오답 ${r.wrong||0} · 놓침 ${r.miss||0}</div>
-      </div>`).join('') : '<div class="empty">지금 게임 중인 학생이 없어요.</div>';
+    /* ---------- 실시간 현황 (학생별) ---------- */
+    const now = this.now(), from = dateFrom($('#fDate').value);
+    const pres = Object.values(this.presence).filter(p => p && p.name && (p.seen||0) >= from && (!g || p.grade==g) && (!c || p.cls==c) && (!nm || String(p.name).includes(nm)))
+      .map(p => { let st = p.state || 'select'; if (st !== 'left' && now - (p.seen||0) > 30000) st = 'lost'; return {...p, st}; })
+      .sort((a,b) => (a.grade-b.grade) || (a.cls-b.cls) || (a.num-b.num));
+    const cnt = {g:0, y:0, b:0, x:0}; pres.forEach(p => cnt[(PSTATE[p.st]||PSTATE.lost)[1]]++);
+    $('#lvSummary').innerHTML = `<span class="lv-dot g"></span>게임 중 <b>${cnt.g}</b> · <span class="lv-dot y"></span>일시정지·다른 화면 <b>${cnt.y}</b> · <span class="lv-dot b"></span>고르는 중·결과 <b>${cnt.b}</b> · <span class="lv-dot x"></span>끊김·닫음 <b>${cnt.x}</b>`;
+    $('#lvClock').textContent = `실시간 · ${new Date().toLocaleTimeString('ko-KR',{hour12:false})} 갱신`;
+    $('#lvHeadCls').style.display = c ? 'none' : '';
+    $('#lvBody').innerHTML = pres.length ? pres.map(p => {
+      const [label, tone] = PSTATE[p.st] || PSTATE.lost;
+      const active = p.st === 'playing' || p.st === 'paused' || (p.st === 'hidden');
+      const game = p.cont ? `<td class="${active?'':'dim'}">${esc(CONTS[p.cont]?.name||p.cont)}</td><td class="num ${active?'':'dim'}">${esc(p.level||1)}/${esc(p.maxLv||1)}</td><td class="num ${active?'':'dim'}"><b>${(p.score||0).toLocaleString()}</b></td><td class="${active?'':'dim'}">${'❤️'.repeat(Math.max(0,Math.min(5,p.lives||0)))||'—'}</td>`
+                          : '<td></td><td></td><td></td><td></td>';
+      return `<tr>${c ? '' : `<td class="num">${esc(p.grade)}-${esc(p.cls)}</td>`}<td class="num">${esc(p.num)}</td><td class="nm"><b>${esc(p.name)}</b></td>
+        <td><span class="ps ${tone}">${label}</span></td>${game}<td class="muted">${ago(now - (p.seen||0))}</td></tr>`;
+    }).join('') : `<tr><td colspan="9" class="emptyrow">아직 접속한 학생이 없어요. 학생이 정보를 입력하고 접속하면 여기에 나타나요.</td></tr>`;
 
-    // 순위 (현재 필터 적용, 대륙 필터가 '전체'면 대륙별 최고점 합계)
+    /* ---------- 순위 ---------- */
     const rc = $('#fCont').value || 'all';
     const rlist = rankRows(all, rc);
-    const g = $('#fGrade').value, c = $('#fClass').value;
     const scope = `${g ? g + '학년 ' : '전체 학년 '}${c ? c + '반' : (g ? '전체 반' : '')}`.trim();
     const dname = {today:'오늘', '7':'최근 7일', all:'전체 기간'}[$('#fDate').value];
     const cname = rc === 'all' ? '대륙별 최고점 합계' : CONTS[rc].name;
@@ -3429,19 +3524,38 @@ const Teacher = {
     $('#tRankBigTitle').textContent = `🏆 ${scope} 순위 · ${cname}`;
     $('#tRank').innerHTML = rankHtml(rlist, rc, null, !c);
 
-    let rows = all;
-    if ($('#fBest').checked){
-      const m = new Map();
-      for (const r of rows){ const k = [r.grade,r.cls,r.num,r.name,r.continent].join('|'); if (!m.has(k) || (r.score||0) > (m.get(k).score||0)) m.set(k, r); }
-      rows = [...m.values()];
+    /* ---------- 최고 기록 (학생별 · 대륙별) ---------- */
+    const m = new Map();
+    for (const r of this.filtered(true)){
+      const k = sKey(r);
+      let e = m.get(k);
+      if (!e){ e = {grade:r.grade, cls:r.cls, num:r.num, name:r.name, best:{}, clear:{}, plays:0, last:0}; m.set(k, e); }
+      e.plays++; e.last = Math.max(e.last, r.updatedAt || r.startedAt || 0);
+      if (e.best[r.continent] == null || (r.score||0) > e.best[r.continent]) e.best[r.continent] = r.score||0;
+      if (r.status === 'clear') e.clear[r.continent] = true;
     }
+    const best = [...m.values()]; best.forEach(e => e.sum = Object.values(e.best).reduce((s,v)=>s+v,0));
+    const bk = this.bSortK, bdir = this.bAsc ? 1 : -1;
+    const val = (e) => bk in CONTS ? (e.best[bk] ?? -1) : bk === 'gc' ? e.grade*100 + e.cls : e[bk];
+    best.sort((a,b) => { const x = val(a), y = val(b);
+      const d = (typeof x === 'number' && typeof y === 'number') ? x - y : String(x).localeCompare(String(y),'ko',{numeric:true});
+      return d * bdir || (a.grade-b.grade) || (a.cls-b.cls) || (a.num-b.num); });
+    this.bestView = best;
+    const cols = (c ? [] : [['gc','학년-반']]).concat([['num','번호'],['name','이름']], Object.keys(CONTS).map(k=>[k,CONTS[k].name]), [['sum','합계'],['plays','판 수'],['last','마지막 기록']]);
+    $('#btHead').innerHTML = '<tr>' + cols.map(([k,n]) => `<th data-b="${k}" class="${k===bk?'on':''}">${n} <span class="arw">${k===bk ? (this.bAsc?'▲':'▼') : '▼'}</span></th>`).join('') + '</tr>';
+    $('#btBody').innerHTML = best.length ? best.map(e => `<tr>${c ? '' : `<td class="num">${esc(e.grade)}-${esc(e.cls)}</td>`}
+      <td class="num">${esc(e.num)}</td><td><b>${esc(e.name)}</b></td>
+      ${Object.keys(CONTS).map(k => e.best[k] == null ? '<td class="num muted">—</td>' : `<td class="num${k===bk?' oncol':''}">${e.best[k].toLocaleString()}${e.clear[k] ? ' 🏆' : ''}</td>`).join('')}
+      <td class="num${bk==='sum'?' oncol':''}"><b>${e.sum.toLocaleString()}</b></td><td class="num">${e.plays}</td><td class="muted">${fmtTime(e.last)}</td></tr>`).join('')
+      : `<tr><td colspan="${cols.length}" class="emptyrow">기록이 없어요.</td></tr>`;
+
+    /* ---------- 모든 기록 (한 판씩) ---------- */
+    const rows = all.slice();
     const k = this.sortK, dir = this.asc ? 1 : -1;
     rows.sort((a,b) => { const x=a[k]??'', y=b[k]??''; return (typeof x==='number'&&typeof y==='number' ? x-y : String(x).localeCompare(String(y),'ko',{numeric:true})) * dir; });
     this.view = rows;
-    $('#kCount').textContent = all.length;
-    $('#kStudents').textContent = new Set(all.map(r=>[r.grade,r.cls,r.num,r.name].join('|'))).size;
-    $('#kAvg').textContent = all.length ? Math.round(all.reduce((s,r)=>s+(r.score||0),0)/all.length) : 0;
-    document.querySelectorAll('#teacher th').forEach(th => { th.classList.toggle('sorted', th.dataset.k===k); th.classList.toggle('asc', th.dataset.k===k && this.asc); });
+    $('#recCount').textContent = `${rows.length}개`;
+    document.querySelectorAll('#recTable th[data-k]').forEach(th => { th.classList.toggle('sorted', th.dataset.k===k); th.classList.toggle('asc', th.dataset.k===k && this.asc); });
     $('#tBody').innerHTML = rows.length ? rows.map(r => `<tr>
       <td>${fmtTime(r.startedAt)}</td><td class="num">${esc(r.grade)}</td><td class="num">${esc(r.cls)}</td><td class="num">${esc(r.num)}</td><td><b>${esc(r.name)}</b></td>
       <td>${esc(CONTS[r.continent]?.name||r.continent)}</td><td class="num"><b>${r.score||0}</b></td><td class="num">${r.solved||0}/${r.total||0}</td>
@@ -3450,14 +3564,22 @@ const Teacher = {
       <td><button class="del-btn" data-del="${esc(r.id)}" title="이 기록 삭제">🗑</button></td></tr>`).join('')
       : '<tr><td colspan="14" style="text-align:center;color:#64748b;padding:24px">기록이 없어요.</td></tr>';
   },
-  csv(){
-    const head = ['시작 시각','학년','반','번호','이름','대륙','점수','맞힌 나라','전체 나라','단계','오답','놓침','플레이 시간(초)','상태'];
-    const lines = [head].concat((this.view||[]).map(r => [fmtTime(r.startedAt,true), r.grade, r.cls, r.num, r.name, CONTS[r.continent]?.name||r.continent,
-      r.score||0, r.solved||0, r.total||0, r.level||1, r.wrong||0, r.miss||0, r.playSec||0, STATUS[r.st]||r.st]));
+  download(name, head, rows){
+    const lines = [head].concat(rows);
     const csv = '\uFEFF' + lines.map(l => l.map(v => `"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\r\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
-    const d = new Date(); a.download = `WorldCountryDrop_기록_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.csv`;
+    const d = new Date(); a.download = `WorldCountryDrop_${name}_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.csv`;
     a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+  },
+  csvBest(){
+    const ks = Object.keys(CONTS);
+    this.download('최고기록', ['학년','반','번호','이름'].concat(ks.map(k=>CONTS[k].name+' 최고점'), ks.map(k=>CONTS[k].name+' 클리어'), ['합계','판 수','마지막 기록']),
+      (this.bestView||[]).map(e => [e.grade, e.cls, e.num, e.name].concat(ks.map(k => e.best[k] ?? ''), ks.map(k => e.clear[k] ? 'O' : ''), [e.sum, e.plays, fmtTime(e.last,true)])));
+  },
+  csv(){
+    this.download('전체기록', ['시작 시각','학년','반','번호','이름','대륙','점수','맞힌 나라','전체 나라','단계','오답','놓침','플레이 시간(초)','상태'],
+      (this.view||[]).map(r => [fmtTime(r.startedAt,true), r.grade, r.cls, r.num, r.name, CONTS[r.continent]?.name||r.continent,
+        r.score||0, r.solved||0, r.total||0, r.level||1, r.wrong||0, r.miss||0, r.playSec||0, STATUS[r.st]||r.st]));
   }
 };
 function setDeep(obj, parts, val){
@@ -3469,13 +3591,20 @@ function setDeep(obj, parts, val){
 function fmtTime(t, full){ if(!t) return '-'; const d=new Date(t); return full ? d.toLocaleString('ko-KR') : d.toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}); }
 function fmtSec(s){ s = s||0; return `${Math.floor(s/60)}분 ${String(s%60).padStart(2,'0')}초`; }
 
-['#fDate','#fGrade','#fClass','#fCont','#fBest'].forEach(s => $(s).addEventListener('change', () => Teacher.render()));
+['#fDate','#fGrade','#fClass','#fCont'].forEach(s => $(s).addEventListener('change', () => Teacher.render()));
 $('#fName').addEventListener('input', () => Teacher.render());
-document.querySelectorAll('#teacher th').forEach(th => th.onclick = () => {
+document.querySelectorAll('#recTable th[data-k]').forEach(th => th.onclick = () => {
   if (Teacher.sortK === th.dataset.k) Teacher.asc = !Teacher.asc; else { Teacher.sortK = th.dataset.k; Teacher.asc = false; }
   Teacher.render();
 });
 $('#tCsv').onclick = () => Teacher.csv();
+$('#tCsvBest').onclick = $('#tCsvTop').onclick = () => Teacher.csvBest();
+$('#btHead').addEventListener('click', e => {
+  const th = e.target.closest('[data-b]'); if (!th) return;
+  const k = th.dataset.b;
+  if (Teacher.bSortK === k) Teacher.bAsc = !Teacher.bAsc; else { Teacher.bSortK = k; Teacher.bAsc = (k === 'num' || k === 'name' || k === 'gc'); }
+  Teacher.render();
+});
 $('#tClear').onclick = async () => {
   if (!BASE) return;
   if (!confirm('모든 학생 기록을 삭제할까요? 되돌릴 수 없어요.')) return;
