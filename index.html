@@ -2870,6 +2870,7 @@ const contName = k => CONTS[k]?.name || OLD_CONTS[k] || k;
 /* ---------------- 지도 데이터 ---------------- */
 const FEATURES = topojson.feature(WORLD, WORLD.objects.countries).features;
 const LV4_N = 10;                          // 몬순/건조 아시아: 단계마다 10문제
+const LV4_REPEAT = 5;                      // 2단계부터 앞 단계 나라를 섞는 개수
 const SUBSET_N = 15, SUBSET_LAST = 5;                             // (랜덤 모드) 기본 15개씩, 5단계가 마지막
 const COUNT_BY_CONT = {};
 for (const k in META) COUNT_BY_CONT[META[k].c] = (COUNT_BY_CONT[META[k].c] || 0) + 1;
@@ -3105,8 +3106,13 @@ function pickLv4(){
     sh.forEach(id => S.asked[id] = (S.asked[id]||0) + 1);
     return sh;
   }
-  sh.sort((a,b) => (S.asked[a]||0) - (S.asked[b]||0));
-  const pick = sh.slice(0, Math.min(LV4_N, sh.length));
+  // 몬순/건조 아시아: 2단계부터는 앞 단계에 나온 나라 5개(덜 나온 것부터) + 처음 나오는 나라 5개
+  const asked = sh.filter(id => S.asked[id]).sort((a,b) => (S.asked[a]||0) - (S.asked[b]||0));
+  const fresh = sh.filter(id => !S.asked[id]);
+  let pick = asked.slice(0, LV4_REPEAT);
+  pick = pick.concat(fresh.slice(0, LV4_N - pick.length));
+  if (pick.length < LV4_N) pick = pick.concat(asked.filter(id => !pick.includes(id)).slice(0, LV4_N - pick.length));
+  pick = d3.shuffle(pick);
   pick.forEach(id => S.asked[id] = (S.asked[id]||0) + 1);
   return pick;
 }
@@ -3165,8 +3171,10 @@ function applyLabels(){
     const showN = Math.round(uns.length * labelRate(S.level));
     if (isLv4()){
       // 앞 단계에서 문제로 나왔던 나라(많이 나온 나라일수록)부터 이름을 지움
+      // 앞 단계에서 나왔던 나라부터 이름을 지우고, 그중에서도 이번 단계에 다시 나오는 나라를 가장 먼저 지움
       const prev = id => (S.asked[id]||0) - (S.targets.includes(id) ? 1 : 0);
-      uns.sort((a,b) => prev(a) - prev(b));          // 덜 나온 나라가 앞 → 이름을 남김
+      const rank = id => prev(id) > 0 ? (S.targets.includes(id) ? 2 : 1) : 0;
+      uns.sort((a,b) => rank(a) - rank(b));          // 앞쪽(처음 나오는 나라)은 이름을 남김
     }
     shownSet = new Set(uns.slice(0, showN));
   }
