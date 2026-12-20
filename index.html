@@ -307,10 +307,11 @@ td.muted{color:#94a3b8;font-size:13px}
         <li>이름이 바닥(빨간 줄)에 닿으면 <b>기회가 1개</b> 줄어요. 기회 5개를 다 쓰면 게임 오버!</li>
         <li>정답은 <b style="color:var(--ok)">초록색</b>, 오답은 <b style="color:var(--bad)">빨간색</b>으로 깜빡여요. 맞힌 나라는 다시 나오지 않아요.</li>
         <li><b>몬순 아시아·건조 아시아</b>: 단계마다 10문제씩 4단계(40문제)로 진행돼요. 단계가 오를수록 지도의 나라 이름이 줄어들고, 4단계에서는 이름이 모두 사라져요.</li>
-        <li><b>유럽·아프리카</b>: 매 게임 나라가 랜덤으로 정해져요. 1단계는 문제로 나오는 15개 나라의 이름만 지도에 보이고, 2단계는 같은 15개 나라를 이름 없이 찾아요. 3·4단계는 새로운 15개 나라로 똑같이, 5단계는 30개 모두 이름 없이!</li>
+        <li><b>유럽</b>: 1·2단계는 서유럽·북유럽, 3·4단계는 동유럽·발칸에서 랜덤 15개씩 나오고, 5단계는 30개 모두 나와요. 1·3단계는 문제로 나오는 나라 이름만 보이고, 2·4·5단계는 이름 없이 찾아요.</li>
+        <li><b>아프리카</b>: 매 게임 나라가 랜덤으로 정해져요. 1단계는 문제로 나오는 15개 나라의 이름만 지도에 보이고, 2단계는 같은 15개 나라를 이름 없이 찾아요. 3·4단계는 새로운 15개 나라로 똑같이, 5단계는 30개 모두 이름 없이!</li>
         <li><b>북·남아메리카</b>: 4단계 동안 단계마다 모든 나라가 한 번씩 나와요. 단계가 오를수록 지도의 나라 이름이 줄어들고, 4단계에서는 이름이 모두 사라져요.</li>
         <li><b>오세아니아</b>: 단계가 올라갈수록 지도에 표시되는 나라 이름이 줄어들어요.</li>
-        <li>단계가 올라갈수록 이름이 빨리 떨어져요. 단계를 마칠 때마다 기회 1개를 돌려받아요.</li>
+        <li>단계가 올라갈수록 이름이 빨리 떨어져요. 줄어든 기회는 다시 늘어나지 않아요.</li>
         <li>두 손가락(또는 마우스 휠)으로 지도를 확대할 수 있어요. 작은 나라는 동그라미를 누르세요.</li>
       </ul>
     </div>
@@ -2847,7 +2848,11 @@ function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classL
 const CONTS = {
   monsoon:  {name:'몬순 아시아', e:'🌾', levels4:true, proj:()=>d3.geoAzimuthalEqualArea().rotate([-105,-20]).clipAngle(80), box:[60,-11,148,54]},
   arid:     {name:'건조 아시아', e:'🐪', levels4:true, proj:()=>d3.geoAzimuthalEqualArea().rotate([-55,-33]).clipAngle(80), box:[25,11,88,56]},
-  europe:   {name:'유럽',       e:'🏰', subset:true, proj:()=>d3.geoAzimuthalEqualArea().rotate([-14,-52]).clipAngle(80), box:[-25,34,45,71]},
+  europe:   {name:'유럽',       e:'🏰', subset:true,
+             // 1·2단계: 서유럽·북유럽, 3·4단계: 동유럽·발칸
+             groupA:['IS','NO','SE','FI','DK','GB','IE','FR','BE','NL','LU','DE','CH','AT','LI','MC','ES','PT','AD','IT','SM','VA','MT'], nameA:'서유럽·북유럽',
+             groupB:['EE','LV','LT','PL','CZ','SK','HU','RO','BG','MD','UA','BY','RU','SI','HR','BA','RS','ME','XK','MK','AL','GR','CY'], nameB:'동유럽·발칸', proj:()=>d3.geoAzimuthalEqualArea().rotate([-8,-54]).clipAngle(80), box:[-25,34,45,71],
+             fitPts:[[25.8,71.3],[-24.7,65.4],[-9.6,36.9],[34.7,35.5],[24.5,34.7],[14.5,35.7],[-5.6,35.9],[34.7,45]]},
   africa:   {name:'아프리카',   e:'🦁', subset:true, proj:()=>d3.geoMercator(), box:[-19,-36,53,38]},
   namerica: {name:'북아메리카', e:'🗽', proj:()=>d3.geoConicEqualArea().parallels([20,60]).rotate([100,0]), box:[-170,7,-52,74], labelDown:['SV','CR'], labelShift:{GT:[-1.6,-0.5], HN:[1.2,0.2]}, levels4:true, allEach:true},
   samerica: {name:'남아메리카', e:'🦙', proj:()=>d3.geoMercator(), box:[-92,-56,-34,13], levels4:true, allEach:true, labelShift:{GY:[-1.2,-0.4], SR:[0.4,0.7]}, refs:[{n:'기아나(프)', at:[-52.6, 4.0], dx:0.6, dy:-1.4, anchor:'start'}]},
@@ -2938,7 +2943,7 @@ function renderMap(contKey){
   const C = CONTS[contKey];
   const proj = C.proj();
   const pad = Math.min(mapW, mapH) * 0.03;
-  proj.fitExtent([[pad, pad], [mapW - pad, mapH - pad]], boxPoints(C.box));
+  proj.fitExtent([[pad, pad], [mapW - pad, mapH - pad]], C.fitPts ? {type:'MultiPoint', coordinates:C.fitPts} : boxPoints(C.box));
   proj.clipExtent([[-20,-20],[mapW+20,mapH+20]]);
   const path = d3.geoPath(proj);
 
@@ -3014,18 +3019,26 @@ function renderMap(contKey){
     .on('zoom', e => {gWorld.attr('transform', e.transform); curK = e.transform.k; rescale();});
   svg.call(zoom).on('dblclick.zoom', null);
   curK = 1; rescale();
-  // 문제로 나올 수 있는 나라들이 모두 화면에 꽉 차게 보이도록 처음 확대
-  let gx0=Infinity, gy0=Infinity, gx1=-Infinity, gy1=-Infinity;
-  for (const id of gameIds) for (const n of elById[id]) { if (n.tagName !== 'path') continue;
-    const bb = n.getBBox(); gx0=Math.min(gx0,bb.x); gy0=Math.min(gy0,bb.y); gx1=Math.max(gx1,bb.x+bb.width); gy1=Math.max(gy1,bb.y+bb.height); }
-  if (isFinite(gx0)){
-    const k0 = Math.min(4, (mapW*0.94)/(gx1-gx0), (mapH*0.92)/(gy1-gy0));
-    if (k0 > 1.1){
-      const cx = (gx0+gx1)/2, cy = (gy0+gy1)/2;
-      svg.call(zoom.transform, d3.zoomIdentity.translate(mapW/2, mapH/2).scale(k0).translate(-cx, -cy));
-    }
-  }
+  fitTo(gameIds, false);
 }
+// 주어진 나라들이 화면에 꽉 차게 보이도록 확대 (처음, 그리고 유럽은 단계마다)
+function fitTo(ids, animate){
+  let gx0=Infinity, gy0=Infinity, gx1=-Infinity, gy1=-Infinity;
+  for (const id of ids) for (const n of (elById[id]||[])) { if (n.tagName !== 'path') continue;
+    let bb = n.getBBox();
+    if (bb.width > mapW*0.35 || bb.height > mapH*0.45){            // 러시아처럼 아주 큰 나라는 이름 주변만
+      const t = labelById[id]; if (!t) continue;
+      const lx = +t.getAttribute('x'), ly = +t.dataset.y0;
+      bb = {x: lx - 60, y: ly - 40, width: 120, height: 80};
+    }
+    gx0=Math.min(gx0,bb.x); gy0=Math.min(gy0,bb.y); gx1=Math.max(gx1,bb.x+bb.width); gy1=Math.max(gy1,bb.y+bb.height); }
+  if (!isFinite(gx0)) return;
+  const k0 = Math.max(1, Math.min(6, (mapW*0.94)/(gx1-gx0), (mapH*0.92)/(gy1-gy0)));
+  const cx = (gx0+gx1)/2, cy = (gy0+gy1)/2;
+  const t = k0 > 1.05 ? d3.zoomIdentity.translate(mapW/2, mapH/2).scale(k0).translate(-cx, -cy) : d3.zoomIdentity;
+  if (animate) svg.transition().duration(700).call(zoom.transform, t); else svg.call(zoom.transform, t);
+}
+const stageZoom = () => { if (CONTS[S.cont].groupA) fitTo(S.targets, true); };
 function rescale(){
   const k = curK, fs = +svg.node().dataset.fs;
   gLabels.selectAll('text').each(function(){
@@ -3059,9 +3072,10 @@ const S = {cont:null, solved:new Set(), falling:[], score:0, lives:5, level:1, c
            running:false, paused:false, spawnT:0, startTs:0, sid:null, targets:[], setA:[], setB:[], correct:0, need:0};
 const overlay = $('#overlay');
 
-const fallDur   = lv => Math.max(5.5, 15 - (lv-1)*1.3);          // 바닥까지 걸리는 시간(초)
-const spawnGap  = lv => Math.max(1.5, 4.2 - (lv-1)*0.4);         // 새 이름이 나오는 간격(초)
-const maxFall   = lv => Math.min(5, 1 + Math.ceil(lv/2));        // 동시에 떨어지는 이름 수
+// 이름은 한 번에 하나씩만 떨어짐. 바닥까지 걸리는 시간(초): 5단계 게임 16→11초, 4단계 게임 16→13초
+const fallDur   = lv => { const t = isLv4() ? [16, 15, 14, 13] : [16, 14.5, 13, 12, 11]; return t[Math.min(lv-1, t.length-1)]; };
+// 다음 이름이 나오기까지(초): 단계 시작 0.7, 맞혔을 때 0.65, 놓쳤을 때 1.5 (틀리게 누르면 같은 이름이 계속 떨어짐)
+const NEXT = {start: 0.7, ok: 0.65, miss: 1.5};
 const isLv4 = () => !!(S.cont && CONTS[S.cont].levels4);
 // (일반 모드) 지도에 표시되는 이름 비율 · 몬순/건조 아시아는 4단계(100% → 66% → 33% → 0%)
 const labelRate = lv => isLv4() ? [1, .66, .33, 0][Math.min(lv-1, 3)] : [1, .7, .45, .2, 0][Math.min(lv-1, 4)];
@@ -3087,25 +3101,32 @@ function targetsFor(lv){
   if (!isSubset()) return gameIds.slice();
   return lv <= 2 ? S.setA.slice() : lv <= 4 ? S.setB.slice() : S.setA.concat(S.setB);
 }
-const levelMsg = lv => lv === 1 ? '이름이 보이는 15개 나라를 익혀요' : lv === 2 ? '같은 15개 나라, 이제 이름 없이!' : lv === 3 ? '새로운 15개 나라! 이름을 보며 익혀요' : lv === 4 ? '같은 15개 나라, 이제 이름 없이!' : '마지막! 이름 없이 30개 나라 총정리';
+const grpName = lv => { const C = CONTS[S.cont]; return C.groupA ? (lv <= 2 ? C.nameA + '의 ' : lv <= 4 ? C.nameB + '의 ' : '') : ''; };
+const levelMsg = lv => lv === 1 ? `${grpName(1)}이름이 보이는 15개 나라를 익혀요` : lv === 2 ? '같은 15개 나라, 이제 이름 없이!' : lv === 3 ? `${grpName(3) || '새로운 '}15개 나라! 이름을 보며 익혀요` : lv === 4 ? '같은 15개 나라, 이제 이름 없이!' : '마지막! 이름 없이 30개 나라 총정리';
 
 function startGame(contKey){
   S.cont = contKey;
   showScreen('game');
   requestAnimationFrame(() => {
     renderMap(contKey);
-    Object.assign(S, {solved:new Set(), score:0, lives:CONFIG.LIVES, level:1, combo:0, wrong:0, miss:0, correct:0, running:true, paused:false, spawnT:1.2, startTs:Date.now()});
+    Object.assign(S, {solved:new Set(), score:0, lives:CONFIG.LIVES, level:1, combo:0, wrong:0, miss:0, correct:0, running:true, paused:false, spawnT:NEXT.start, startTs:Date.now()});
     S.falling.forEach(w=>w.el.remove()); S.falling = [];
     if (isSubset()){
-      const sh = d3.shuffle(gameIds.slice());
-      S.setA = sh.slice(0, SUBSET_N); S.setB = sh.slice(SUBSET_N, SUBSET_N*2);
+      const C = CONTS[contKey];
+      if (C.groupA){
+        S.setA = d3.shuffle(C.groupA.filter(id => gameIds.includes(id))).slice(0, SUBSET_N);
+        S.setB = d3.shuffle(C.groupB.filter(id => gameIds.includes(id))).slice(0, SUBSET_N);
+      } else {
+        const sh = d3.shuffle(gameIds.slice());
+        S.setA = sh.slice(0, SUBSET_N); S.setB = sh.slice(SUBSET_N, SUBSET_N*2);
+      }
       S.need = SUBSET_N*4 + SUBSET_N*2;
     } else { S.setA = []; S.setB = []; S.need = gameIds.length; }
     S.asked = {};
     if (isLv4()){ S.need = (CONTS[contKey].allEach ? gameIds.length : LV4_N) * 4; S.targets = pickLv4(); } else S.targets = targetsFor(1);
     $('#hWho').textContent = `${player.grade}-${player.cls} ${player.num}번 ${player.name} · ${CONTS[contKey].name}`;
     $('#legend').textContent = isTouch ? '끌어서 이동 · 두 손가락 확대 · ⟲ 전체 보기' : '휠로 확대 · 드래그로 이동 · 작은 나라는 ○';
-    applyLabels(); updHud();
+    applyLabels(); updHud(); stageZoom();
     showBanner(`${CONTS[contKey].name}<small>${isSubset() ? levelMsg(1) : '1단계 시작!'}</small>`);
     Session.start();
     Presence.set('playing');
@@ -3167,10 +3188,9 @@ let lastT = 0;
 function loop(t){
   const dt = Math.min(.1, (t - lastT) / 1000 || 0); lastT = t;
   if (S.running && !S.paused){
-    S.spawnT -= dt;
-    if (S.spawnT <= 0){
-      if (S.falling.length < maxFall(S.level)) spawn();
-      S.spawnT = S.falling.length ? spawnGap(S.level) : .4;
+    if (!S.falling.length){
+      S.spawnT -= dt;
+      if (S.spawnT <= 0) spawn();
     }
     const H = overlay.clientHeight - 8;
     for (const w of [...S.falling]){
@@ -3212,25 +3232,24 @@ function stageClear(nextLv, msg, lifeBack, then){
 }
 $('#sgNext').onclick = () => {
   $('#mStage').classList.remove('show');
-  S.paused = false; S.spawnT = 1;
+  S.paused = false; S.spawnT = NEXT.start;
   const f = stageNext; stageNext = null; if (f) f();
   updHud(); Session.push(true);
 };
 function stageMsg(lv){
   if (isSubset()) return lv === 2 || lv === 4 ? '이번엔 같은 15개 나라를 이름 없이 찾아요. 조금 더 빨라져요.'
-    : lv === 3 ? '새로운 15개 나라가 나와요. 이름을 보며 위치를 익혀요.' : '마지막 단계! 30개 나라를 이름 없이 모두 찾아요.';
+    : lv === 3 ? `이번엔 ${grpName(3) || '새로운 '}15개 나라가 나와요. 이름을 보며 위치를 익혀요.` : '마지막 단계! 30개 나라를 이름 없이 모두 찾아요.';
   return labelRate(lv) === 0 ? '다음 단계에서는 지도의 이름이 모두 사라지고, 조금 더 빨라져요.'
     : '다음 단계에서는 지도에 보이는 이름이 줄고, 조금 더 빨라져요.';
 }
 
 function nextLevel(){
   S.level++;
-  S.lives = Math.min(CONFIG.LIVES, S.lives + 1);          // 단계를 마치면 기회 1개 회복
   for (const id of S.solved) (elById[id]||[]).forEach(n => n.classList.remove('solved'));
   S.solved = new Set();
   S.targets = isLv4() ? pickLv4() : targetsFor(S.level);
-  S.spawnT = 2;
-  applyLabels();
+  S.spawnT = NEXT.start;
+  applyLabels(); stageZoom();
   showBanner(`LEVEL ${S.level}<small>${levelMsg(S.level)}</small>`);
 }
 
@@ -3247,13 +3266,13 @@ function onCountryClick(id, x, y){
     setHover(id,false);
     flash(id, 'flash-ok');
     const t = labelById[id]; t.classList.remove('off'); t.classList.add('solved');
-    removeWord(w, 'up');
+    removeWord(w, 'up'); S.spawnT = NEXT.ok;
     floater(x, y, '+' + pts, '#15803d');
     toast(`정답! ${META[id].n}` + (S.combo>=3 ? ` · ${S.combo}연속` : ''), 'ok');
     if (isSubset() || isLv4()){
       if (S.solved.size === S.targets.length){
         if (S.level >= maxLevel()){ updHud(); Session.push(true); return endGame('clear'); }
-        stageClear(S.level + 1, stageMsg(S.level + 1), S.lives < CONFIG.LIVES, nextLevel);
+        stageClear(S.level + 1, stageMsg(S.level + 1), false, nextLevel);
       }
     } else {
       if (S.solved.size === gameIds.length){ updHud(); Session.push(true); return endGame('clear'); }
@@ -3274,7 +3293,7 @@ function onCountryClick(id, x, y){
 }
 
 function missWord(w){
-  removeWord(w);
+  removeWord(w); S.spawnT = NEXT.miss;
   S.lives--; S.miss++; S.combo = 0;
   flash(w.id, 'flash-hint');
   const t = labelById[w.id];
@@ -3343,7 +3362,7 @@ addEventListener('resize', () => {
   resizeTimer = setTimeout(() => {
     renderMap(S.cont);
     for (const id of S.solved) (elById[id]||[]).forEach(n => n.classList.add('solved'));
-    applyLabels();
+    applyLabels(); if (CONTS[S.cont].groupA) fitTo(S.targets, false);
   }, 200);
 });
 
