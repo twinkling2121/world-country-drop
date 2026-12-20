@@ -2850,7 +2850,7 @@ const CONTS = {
   europe:   {name:'유럽',       e:'🏰', subset:true, proj:()=>d3.geoAzimuthalEqualArea().rotate([-14,-52]).clipAngle(80), box:[-25,34,45,71]},
   africa:   {name:'아프리카',   e:'🦁', subset:true, proj:()=>d3.geoMercator(), box:[-19,-36,53,38]},
   namerica: {name:'북아메리카', e:'🗽', proj:()=>d3.geoConicEqualArea().parallels([20,60]).rotate([100,0]), box:[-170,7,-52,74], labelDown:['SV','CR'], labelShift:{GT:[-1.6,-0.5], HN:[1.2,0.2]}, levels4:true, allEach:true},
-  samerica: {name:'남아메리카', e:'🦙', proj:()=>d3.geoMercator(), box:[-92,-56,-34,13], levels4:true, allEach:true, refs:[{n:'기아나(프)', at:[-53.2, 3.9]}]},
+  samerica: {name:'남아메리카', e:'🦙', proj:()=>d3.geoMercator(), box:[-92,-56,-34,13], levels4:true, allEach:true, labelShift:{GY:[-1.2,-0.4], SR:[0.4,0.7]}, refs:[{n:'기아나(프)', at:[-52.6, 4.0], dx:0.6, dy:-1.4, anchor:'start'}]},
   oceania:  {name:'오세아니아', e:'🦘', proj:()=>d3.geoMercator().rotate([-150,0]), box:[110,-48,180,1]}
 };
 
@@ -3004,7 +3004,9 @@ function renderMap(contKey){
   // 참고용 이름 (문제 아님, 누를 수 없음)
   for (const r of (C.refs || [])){
     const pt = proj(r.at); if (!pt) continue;
-    gLabels.append('text').attr('class','lbl ref').attr('x',pt[0]).attr('y',pt[1]).attr('data-y0',pt[1]).attr('data-ly',0).text(r.n);
+    const rx = pt[0] + (r.dx||0)*fs, ry = (r.dy||0)*fs;   // 이웃 나라 이름과 겹치지 않게 바다 쪽으로
+    gLabels.append('text').attr('class','lbl ref').attr('x',rx).attr('y',pt[1]+ry).attr('data-y0',pt[1]).attr('data-ly',ry)
+      .attr('text-anchor', r.anchor || 'middle').text(r.n);
   }
   svg.node().dataset.fs = fs;
 
