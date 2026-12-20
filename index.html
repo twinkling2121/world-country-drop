@@ -95,6 +95,7 @@ label.f input:focus,label.f select:focus{border-color:var(--brand)}
 .country{fill:var(--land);stroke:var(--border);stroke-width:.8;cursor:pointer;transition:fill .12s}
 .mk{fill:var(--land);stroke:var(--border);stroke-width:1.2;vector-effect:non-scaling-stroke;cursor:pointer;opacity:.95}
 @media(hover:hover){.country:not(.solved):hover,.mk:not(.solved):hover,.country.hov,.mk.hov{fill:var(--hover)}}
+.country.locked,.mk.locked{fill:#ebe6da;stroke:#b8b0a2;pointer-events:none;cursor:default}
 .country.solved,.mk.solved{fill:var(--solved);cursor:default;pointer-events:none}
 .flash-bad{animation:fbad .9s}
 .flash-ok{animation:fok .9s}
@@ -2851,12 +2852,13 @@ const CONTS = {
   europe:   {name:'유럽',       e:'🏰', subset:true,
              // 1·2단계: 서유럽·북유럽, 3·4단계: 동유럽·발칸
              groupA:['IS','NO','SE','FI','DK','GB','IE','FR','BE','NL','LU','DE','CH','AT','LI','MC','ES','PT','AD','IT','SM','VA','MT'], nameA:'서유럽·북유럽',
-             groupB:['EE','LV','LT','PL','CZ','SK','HU','RO','BG','MD','UA','BY','RU','SI','HR','BA','RS','ME','XK','MK','AL','GR','CY'], nameB:'동유럽·발칸', proj:()=>d3.geoAzimuthalEqualArea().rotate([-8,-54]).clipAngle(80), box:[-25,34,45,71],
+             groupB:['EE','LV','LT','PL','CZ','SK','HU','RO','BG','MD','UA','BY','RU','SI','HR','BA','RS','ME','XK','MK','AL','GR','CY'], nameB:'동유럽·발칸', lockGroups:true, proj:()=>d3.geoAzimuthalEqualArea().rotate([-8,-54]).clipAngle(80), box:[-25,34,45,71],
              fitPts:[[25.8,71.3],[-24.7,65.4],[-9.6,36.9],[34.7,35.5],[24.5,34.7],[14.5,35.7],[-5.6,35.9],[34.7,45]]},
   africa:   {name:'아프리카',   e:'🦁', subset:true,
              // 1·2단계: 북부 아프리카 10개, 3·4단계: 중남부 아프리카(나머지)에서 15개, 5단계: 합쳐서 25개
              groupA:['EG','LY','TN','DZ','MA','SD','MR','ML','NE','TD'], nameA:'북부 아프리카', nA:10,
-             groupB:'rest', nameB:'중남부 아프리카', nB:15, proj:()=>d3.geoMercator(), box:[-19,-36,53,38]},
+             groupB:'rest', nameB:'중남부 아프리카', nB:15, lockGroups:true,
+             labelShift:{GM:[2.7,1.0], SN:[-0.4,-0.9]}, labelDown:['GW'], proj:()=>d3.geoMercator(), box:[-19,-36,53,38]},
   namerica: {name:'북아메리카', e:'🗽', proj:()=>d3.geoConicEqualArea().parallels([20,60]).rotate([100,0]), box:[-170,7,-52,74], labelDown:['SV','CR'], labelShift:{GT:[-1.6,-0.5], HN:[1.2,0.2]}, levels4:true, allEach:true},
   samerica: {name:'남아메리카', e:'🦙', proj:()=>d3.geoMercator(), box:[-92,-56,-34,13], levels4:true, allEach:true, labelShift:{GY:[-1.2,-0.4], SR:[0.4,0.7]}, refs:[{n:'기아나(프)', at:[-52.6, 4.0], dx:0.6, dy:-1.4, anchor:'start'}]},
   oceania:  {name:'오세아니아', e:'🦘', proj:()=>d3.geoMercator().rotate([-150,0]), box:[110,-48,180,1]}
@@ -3042,6 +3044,18 @@ function fitTo(ids, animate){
   const t = k0 > 1.05 ? d3.zoomIdentity.translate(mapW/2, mapH/2).scale(k0).translate(-cx, -cy) : d3.zoomIdentity;
   if (animate) svg.transition().duration(700).call(zoom.transform, t); else svg.call(zoom.transform, t);
 }
+// 아프리카: 1·2단계는 북부 아프리카만, 3·4단계는 중남부 아프리카만 누를 수 있음 (5단계는 모두)
+function applyLocks(){
+  const C = CONTS[S.cont];
+  for (const id of gameIds){
+    let locked = false;
+    if (C.lockGroups && S.level <= 4){
+      const inA = C.groupA.includes(id);
+      locked = S.level <= 2 ? !inA : inA;
+    }
+    (elById[id]||[]).forEach(n => n.classList.toggle('locked', locked));
+  }
+}
 const stageZoom = () => { if (CONTS[S.cont].groupA) fitTo(S.targets, true); };
 function rescale(){
   const k = curK, fs = +svg.node().dataset.fs;
@@ -3131,7 +3145,7 @@ function startGame(contKey){
     if (isLv4()){ S.need = (CONTS[contKey].allEach ? gameIds.length : LV4_N) * 4; S.targets = pickLv4(); } else S.targets = targetsFor(1);
     $('#hWho').textContent = `${player.grade}-${player.cls} ${player.num}번 ${player.name} · ${CONTS[contKey].name}`;
     $('#legend').textContent = isTouch ? '끌어서 이동 · 두 손가락 확대 · ⟲ 전체 보기' : '휠로 확대 · 드래그로 이동 · 작은 나라는 ○';
-    applyLabels(); updHud(); stageZoom();
+    applyLabels(); applyLocks(); updHud(); stageZoom();
     showBanner(`${CONTS[contKey].name}<small>${isSubset() ? levelMsg(1) : '1단계 시작!'}</small>`);
     Session.start();
     Presence.set('playing');
@@ -3254,7 +3268,7 @@ function nextLevel(){
   S.solved = new Set();
   S.targets = isLv4() ? pickLv4() : targetsFor(S.level);
   S.spawnT = NEXT.start;
-  applyLabels(); stageZoom();
+  applyLabels(); applyLocks(); stageZoom();
   showBanner(`LEVEL ${S.level}<small>${levelMsg(S.level)}</small>`);
 }
 
@@ -3367,7 +3381,7 @@ addEventListener('resize', () => {
   resizeTimer = setTimeout(() => {
     renderMap(S.cont);
     for (const id of S.solved) (elById[id]||[]).forEach(n => n.classList.add('solved'));
-    applyLabels(); if (CONTS[S.cont].groupA) fitTo(S.targets, false);
+    applyLabels(); applyLocks(); if (CONTS[S.cont].groupA) fitTo(S.targets, false);
   }, 200);
 });
 
