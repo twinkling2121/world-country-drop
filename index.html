@@ -317,7 +317,7 @@ td.muted{color:#94a3b8;font-size:13px}
       </ul>
     </div>
     <button class="teacher-link teacher-open" id="btnTeacher">👩‍🏫 선생님 현황판</button>
-    <div style="text-align:center;font-size:12px;color:#94a3b8;margin-top:10px">버전 12.21-B (2단계 섞기 적용)</div>
+    <div style="text-align:center;font-size:12px;color:#94a3b8;margin-top:10px">버전 12.21-C</div>
   </div>
 </section>
 
@@ -339,7 +339,7 @@ td.muted{color:#94a3b8;font-size:13px}
       <h2><span class="step">2</span>도전할 대륙을 고르세요</h2>
       <div class="conts" id="contList"></div>
       <p class="sel-tip">대륙을 누르면 바로 게임이 시작돼요.</p>
-      <p class="sel-tip" style="margin-top:4px;color:#94a3b8">버전 12.21-B</p>
+      <p class="sel-tip" style="margin-top:4px;color:#94a3b8">버전 12.21-C</p>
     </div>
   </div>
 </section>
@@ -3268,8 +3268,17 @@ $('#sgNext').onclick = () => {
 function stageMsg(lv){
   if (isSubset()) return lv === 2 || lv === 4 ? `이번엔 같은 ${nOf(lv)}개 나라를 이름 없이 찾아요. 조금 더 빨라져요.`
     : lv === 3 ? `이번엔 ${grpName(3) || '새로운 '}${nOf(3)}개 나라가 나와요. 이름을 보며 위치를 익혀요.` : `마지막 단계! ${nOf(5)}개 나라를 이름 없이 모두 찾아요.`;
+  if (isLv4() && !CONTS[S.cont].allEach)        // 몬순/건조 아시아
+    return labelRate(lv) === 0 ? '마지막 단계! 지도의 이름이 모두 사라지고, 앞에서 나온 나라들이 다시 나와요.'
+      : '다음 단계에는 앞에서 나온 나라 5개가 이름 없이 다시 나오고, 새 나라 5개는 이름을 보며 익혀요.';
   return labelRate(lv) === 0 ? '다음 단계에서는 지도의 이름이 모두 사라지고, 조금 더 빨라져요.'
     : '다음 단계에서는 지도에 보이는 이름이 줄고, 조금 더 빨라져요.';
+}
+// 단계가 바뀔 때 화면에 크게 뜨는 문구 (유럽·아프리카 이외의 게임)
+function bannerMsg(lv){
+  if (labelRate(lv) === 0) return '이제 지도에 이름이 없어요!';
+  if (isLv4() && !CONTS[S.cont].allEach) return '앞에서 나온 나라는 이름 없이!';
+  return '지도 이름이 줄어들어요';
 }
 
 function nextLevel(){
@@ -3279,7 +3288,7 @@ function nextLevel(){
   S.targets = isLv4() ? pickLv4() : targetsFor(S.level);
   S.spawnT = NEXT.start;
   applyLabels(); applyLocks(); stageZoom();
-  showBanner(`LEVEL ${S.level}<small>${levelMsg(S.level)}</small>`);
+  showBanner(`LEVEL ${S.level}<small>${isSubset() ? levelMsg(S.level) : bannerMsg(S.level)}</small>`);
 }
 
 function onCountryClick(id, x, y){
