@@ -3287,7 +3287,7 @@ function onCountryClick(id, x, y){
     const t = labelById[id]; t.classList.remove('off'); t.classList.add('solved');
     removeWord(w, 'up'); S.spawnT = NEXT.ok;
     floater(x, y, '+' + pts, '#15803d');
-    toast(`정답! ${META[id].n}` + (S.combo>=3 ? ` · ${S.combo}연속` : ''), 'ok');
+    toast(`정답! ${META[id].n} +${pts}점` + (S.combo>=3 ? ` · ${S.combo}연속` : ''), 'ok');
     if (isSubset() || isLv4()){
       if (S.solved.size === S.targets.length){
         if (S.level >= maxLevel()){ updHud(); Session.push(true); return endGame('clear'); }
