@@ -51,6 +51,14 @@ label.f input:focus,label.f select:focus{border-color:var(--brand)}
 .cont-btn .n{font-weight:700;margin-top:4px}
 .cont-btn .c{font-size:12px;color:var(--muted);margin-top:2px}
 .cont-btn:hover{border-color:#93c5fd}
+.cont-btn.closed{background:#f1f5f9;border-color:#e2e8f0;cursor:not-allowed;opacity:.75}
+.cont-btn.closed .e{filter:grayscale(1)}
+.cont-btn.closed .c{color:#94a3b8}
+.open-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.og-btn{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:12px 14px;white-space:nowrap;border-radius:12px;font-weight:800;font-size:15px;border:2px solid #e2e8f0;background:#fff}
+.og-btn .sw{flex:0 0 auto;white-space:nowrap;font-size:12px;font-weight:800;padding:3px 9px;border-radius:99px;background:#f1f5f9;color:#64748b}
+.og-btn.on{border-color:#86efac;background:#f0fdf4}
+.og-btn.on .sw{background:#22c55e;color:#fff}
 .cont-btn.sel{border-color:var(--brand);background:#eff6ff;box-shadow:0 0 0 3px rgba(37,99,235,.15)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;padding:13px 18px;font-weight:700;font-size:16px;transition:.15s}
 .btn-primary{background:var(--brand);color:#fff;width:100%;font-size:18px;padding:16px}
@@ -317,7 +325,7 @@ td.muted{color:#94a3b8;font-size:13px}
       </ul>
     </div>
     <button class="teacher-link teacher-open" id="btnTeacher">👩‍🏫 선생님 현황판</button>
-    <div style="text-align:center;font-size:12px;color:#94a3b8;margin-top:10px">버전 12.21-C</div>
+    <div style="text-align:center;font-size:12px;color:#94a3b8;margin-top:10px">버전 12.21-D</div>
   </div>
 </section>
 
@@ -338,8 +346,8 @@ td.muted{color:#94a3b8;font-size:13px}
     <div class="card">
       <h2><span class="step">2</span>도전할 대륙을 고르세요</h2>
       <div class="conts" id="contList"></div>
-      <p class="sel-tip">대륙을 누르면 바로 게임이 시작돼요.</p>
-      <p class="sel-tip" style="margin-top:4px;color:#94a3b8">버전 12.21-C</p>
+      <p class="sel-tip" id="selTip">대륙을 누르면 바로 게임이 시작돼요.</p>
+      <p class="sel-tip" style="margin-top:4px;color:#94a3b8">버전 12.21-D</p>
     </div>
   </div>
 </section>
@@ -418,6 +426,12 @@ td.muted{color:#94a3b8;font-size:13px}
         <span style="flex:1"></span>
         <button class="btn btn-danger" id="tDelFiltered" style="padding:8px 12px;font-size:14px">🗑 필터된 기록 삭제</button>
       </div>
+
+      <div class="sec-title">🎮 게임 열기·닫기 <span class="hint">누르면 학생 화면에 바로 반영돼요 · 닫힌 게임은 학생이 고를 수 없어요</span>
+        <span style="flex:1"></span>
+        <button class="btn btn-ghost" id="ogAllOn" style="padding:8px 12px;font-size:14px">모두 열기</button>
+        <button class="btn btn-ghost" id="ogAllOff" style="padding:8px 12px;font-size:14px">모두 닫기</button></div>
+      <div class="open-grid" id="openGrid"></div>
 
       <div class="sec-title">🟢 실시간 현황</div>
       <div class="live-box">
@@ -2899,6 +2913,30 @@ async function checkServer(){
   }catch(e){dot.className='dot off';txt.textContent='기록 서버에 연결할 수 없어요 (게임은 할 수 있어요)';}
 }
 
+/* ---------------- 게임 열기/닫기 설정 (선생님 현황판에서 바꿈, Firebase에 저장) ---------------- */
+let OPEN = {};                                   // {대륙키: false} 이면 닫힘. 설정이 없으면 열림
+const isOpen = k => OPEN[k] !== false;
+let openES = null;
+function watchOpen(onChange){
+  if (!BASE || openES) return;
+  openES = new EventSource(BASE + '/settings/open.json');
+  const h = e => { let m; try { m = JSON.parse(e.data); } catch(_){ return; } if (!m) return;
+    const parts = m.path.split('/').filter(Boolean);
+    if (e.type === 'put'){ if (!parts.length) OPEN = m.data || {}; else OPEN[parts[0]] = m.data; }
+    else Object.assign(OPEN, m.data || {});
+    renderContCards(); if (typeof Teacher !== 'undefined') Teacher.renderOpen(); };
+  openES.addEventListener('put', h); openES.addEventListener('patch', h);
+}
+function renderContCards(){
+  document.querySelectorAll('#contList .cont-btn').forEach(b => {
+    const k = b.dataset.k, open = isOpen(k);
+    b.classList.toggle('closed', !open);
+    b.querySelector('.c').textContent = open ? b.dataset.desc : '🔒 아직 닫혀 있어요';
+  });
+  const anyOpen = Object.keys(CONTS).some(isOpen);
+  $('#selTip').textContent = anyOpen ? '대륙을 누르면 바로 게임이 시작돼요.' : '지금은 열린 게임이 없어요. 선생님이 열어 주실 때까지 기다려 주세요.';
+}
+
 /* ==========================================================
    메인 화면
    ========================================================== */
@@ -2909,7 +2947,8 @@ const player = {grade:'',cls:'',num:'',name:''};
     const b = document.createElement('button');
     b.className='cont-btn'; b.dataset.k=k;
     b.innerHTML = `<div class="e">${CONTS[k].e}</div><div class="n">${CONTS[k].name}</div><div class="c">${CONTS[k].subset ? `${COUNT_BY_CONT[k]||0}개 중 ${(CONTS[k].nA||SUBSET_N)+(CONTS[k].nB||SUBSET_N)}개 · 5단계` : CONTS[k].levels4 ? `${COUNT_BY_CONT[k]||0}개 나라 · 4단계 ${CONTS[k].allEach ? (COUNT_BY_CONT[k]||0)*4 : LV4_N*4}문제` : `${COUNT_BY_CONT[k]||0}개 나라`}</div>`;
-    b.onclick = () => startGame(k);
+    b.dataset.desc = b.querySelector('.c').textContent;
+    b.onclick = () => { if (!isOpen(k)){ alert(`${CONTS[k].name} 게임은 아직 닫혀 있어요.\n선생님이 열어 주시면 할 수 있어요.`); return; } startGame(k); };
     wrap.appendChild(b);
   }
   const login = () => {
@@ -2922,6 +2961,7 @@ const player = {grade:'',cls:'',num:'',name:''};
     $('#selWho').textContent = `${g}학년 ${c}반 ${n}번 ${nm}`;
     showScreen('select'); scrollTo(0,0);
     Presence.start();
+    watchOpen(); renderContCards();
   };
   $('#btnLogin').onclick = login;
   $('#infoForm').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); login(); } });
@@ -3639,6 +3679,11 @@ const Teacher = {
   connect(){
     this.streams.forEach(s => s.close());
     this.streams = [this.stream('/sessions', 'sessions'), this.stream('/presence', 'presence')];
+    watchOpen(); this.renderOpen();
+  },
+  renderOpen(){
+    const g = $('#openGrid'); if (!g) return;
+    g.innerHTML = Object.keys(CONTS).map(k => `<button class="og-btn ${isOpen(k)?'on':''}" data-og="${k}"><span>${CONTS[k].e} ${CONTS[k].name}</span><span class="sw">${isOpen(k)?'열림':'닫힘'}</span></button>`).join('');
   },
   close(){ this.streams.forEach(s => s.close()); this.streams = []; clearInterval(this.timer); this.sessions = {}; this.presence = {}; },
   schedule(){ if (this.raf) return; this.raf = setTimeout(() => { this.raf = 0; this.render(); }, 300); },
@@ -3767,6 +3812,21 @@ document.querySelectorAll('#recTable th[data-k]').forEach(th => th.onclick = () 
   Teacher.render();
 });
 $('#tCsv').onclick = () => Teacher.csv();
+$('#openGrid').addEventListener('click', async e => {
+  const b = e.target.closest('[data-og]'); if (!b || !BASE) return;
+  const k = b.dataset.og, v = !isOpen(k);
+  OPEN[k] = v; Teacher.renderOpen();                 // 바로 화면에 반영
+  await Remote.req('PATCH', '/settings/open', {[k]: v});
+  if (!Remote.ok){ OPEN[k] = !v; Teacher.renderOpen(); alert('바꾸지 못했어요. 인터넷 연결을 확인해 주세요.'); }
+});
+const setAllOpen = async v => {
+  if (!BASE) return;
+  const patch = {}; Object.keys(CONTS).forEach(k => patch[k] = v);
+  Object.assign(OPEN, patch); Teacher.renderOpen();
+  await Remote.req('PATCH', '/settings/open', patch);
+};
+$('#ogAllOn').onclick = () => setAllOpen(true);
+$('#ogAllOff').onclick = () => { if (confirm('모든 게임을 닫을까요? 지금 게임 중인 학생은 하던 판을 끝까지 할 수 있어요.')) setAllOpen(false); };
 $('#tCsvBest').onclick = $('#tCsvTop').onclick = () => Teacher.csvBest();
 $('#btHead').addEventListener('click', e => {
   const th = e.target.closest('[data-b]'); if (!th) return;
