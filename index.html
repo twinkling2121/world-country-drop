@@ -195,6 +195,12 @@ label.f input:focus,label.f select:focus{border-color:var(--brand)}
 .sg-btn{width:100%;margin-top:12px;background:#1e293b;color:#fff;border-radius:12px;padding:16px;font-size:18px;font-weight:800}
 .sg-btn:hover{background:#0f172a}
 
+/* ---------- 클리어 기록 비교 ---------- */
+.rec-box{background:#fefce8;border:2px solid #fde047;border-radius:14px;padding:12px 14px;margin:-4px 0 14px;font-size:15px;line-height:1.6;color:#422006}
+.rec-box b{font-size:17px}
+.rec-box .up{color:#dc2626;font-weight:900}
+.rec-box .muted2{color:#78716c;font-size:14px}
+
 /* ---------- 모달 ---------- */
 .modal{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
 .modal.show{display:flex}
@@ -242,6 +248,17 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
 .st.clear{background:#dbeafe;color:#1d4ed8}.st.quit,.st.left,.st.lost{background:#f1f5f9;color:#475569}
 .del-btn{width:32px;height:32px;border-radius:8px;background:#fef2f2;font-size:15px}
 .del-btn:hover{background:#fee2e2}
+.cls-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 14px}
+.cls-tab{padding:8px 14px;border-radius:999px;background:#fff;border:2px solid #e2e8f0;font-weight:800;font-size:14px;color:#334155}
+.cls-tab small{font-weight:600;color:#94a3b8;margin-left:4px}
+.cls-tab.on{background:#1e293b;border-color:#1e293b;color:#fff}
+.cls-tab.on small{color:#cbd5e1}
+table.cs{min-width:900px}
+.cs th{background:#f6f1e7;color:#57534e;text-align:center}
+.cs td{text-align:center}
+.cs td .top{font-weight:800}
+.cs td .top small{display:block;font-weight:600;color:#78716c;font-size:12px}
+.cs tr.clickable{cursor:pointer}.cs tr.clickable:hover td{background:#fffbeb}
 .hint{font-size:13px;color:#64748b;font-weight:500}
 .live-box{background:#fffdf7;border:1px solid #f1e7d3;border-radius:14px;overflow:hidden}
 .lv-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:10px 14px;font-size:15px;font-weight:600}
@@ -325,7 +342,7 @@ td.muted{color:#94a3b8;font-size:13px}
       </ul>
     </div>
     <button class="teacher-link teacher-open" id="btnTeacher">👩‍🏫 선생님 현황판</button>
-    <div style="text-align:center;font-size:12px;color:#94a3b8;margin-top:10px">버전 12.21-D</div>
+    <div style="text-align:center;font-size:12px;color:#94a3b8;margin-top:10px">버전 12.21-G</div>
   </div>
 </section>
 
@@ -347,7 +364,7 @@ td.muted{color:#94a3b8;font-size:13px}
       <h2><span class="step">2</span>도전할 대륙을 고르세요</h2>
       <div class="conts" id="contList"></div>
       <p class="sel-tip" id="selTip">대륙을 누르면 바로 게임이 시작돼요.</p>
-      <p class="sel-tip" style="margin-top:4px;color:#94a3b8">버전 12.21-D</p>
+      <p class="sel-tip" style="margin-top:4px;color:#94a3b8">버전 12.21-G</p>
     </div>
   </div>
 </section>
@@ -365,7 +382,7 @@ td.muted{color:#94a3b8;font-size:13px}
       <div class="chips" id="rkConts"></div>
       <div class="chips" id="rkDates"></div>
       <ol class="rk-list" id="rkList"></ol>
-      <div class="rk-foot">학생마다 가장 높은 점수로 순위를 매겨요 · 10초마다 새로고침 · <button id="rkRefresh">지금 새로고침</button></div>
+      <div class="rk-foot">🏆 게임을 끝까지 클리어한 기록만 순위에 들어가요 · 학생마다 가장 높은 점수로 매겨요 · 10초마다 새로고침 · <button id="rkRefresh">지금 새로고침</button></div>
     </div>
   </div>
 </section>
@@ -427,6 +444,8 @@ td.muted{color:#94a3b8;font-size:13px}
         <button class="btn btn-danger" id="tDelFiltered" style="padding:8px 12px;font-size:14px">🗑 필터된 기록 삭제</button>
       </div>
 
+      <div class="cls-tabs" id="clsTabs"></div>
+
       <div class="sec-title">🎮 게임 열기·닫기 <span class="hint">누르면 학생 화면에 바로 반영돼요 · 닫힌 게임은 학생이 고를 수 없어요</span>
         <span style="flex:1"></span>
         <button class="btn btn-ghost" id="ogAllOn" style="padding:8px 12px;font-size:14px">모두 열기</button>
@@ -440,6 +459,11 @@ td.muted{color:#94a3b8;font-size:13px}
           <thead><tr><th id="lvHeadCls">학년-반</th><th>번호</th><th>이름</th><th>상태</th><th>게임</th><th>단계</th><th>점수</th><th>생명</th><th>마지막 신호</th></tr></thead>
           <tbody id="lvBody"></tbody>
         </table></div>
+      </div>
+
+      <div id="clsSumBox">
+        <div class="sec-title">🏫 반별 요약 <span class="hint">반마다 대륙별 1등 · 줄을 누르면 그 반만 보여요</span></div>
+        <div class="tbl-wrap"><table class="cs"><thead id="csHead"></thead><tbody id="csBody"></tbody></table></div>
       </div>
 
       <div class="sec-title">🏅 최고 기록 <span class="hint">학생마다 대륙별 가장 높은 점수 · 🏆 클리어 · 제목을 누르면 정렬</span>
@@ -474,6 +498,7 @@ td.muted{color:#94a3b8;font-size:13px}
 <div class="modal" id="mOver"><div class="box">
   <h3 id="oTitle">게임 오버</h3>
   <div class="sub" id="oSub"></div>
+  <div class="rec-box hidden" id="oRecord"></div>
   <div class="result">
     <div><b id="oScore">0</b><span>점수</span></div>
     <div><b id="oSolved">0</b><span>맞힌 나라</span></div>
@@ -3389,8 +3414,10 @@ function endGame(status){
   S.falling.forEach(w => w.el.remove()); S.falling = [];
   if (status === 'clear') S.score += S.lives * 50;
   updHud();
+  const sid = S.sid;                       // 이번 판 기록 (비교할 때 빼기 위해)
   Session.end(status);
   Presence.set('result');
+  showRecordCompare(status, sid);
   $('#oTitle').textContent = status === 'clear' ? '🎉 대륙 정복!' : '게임 오버';
   $('#oSub').textContent = status === 'clear'
     ? `${CONTS[S.cont].name} ${isSubset() ? `${S.setA.length + S.setB.length}개 나라를 모두` : isLv4() ? `4단계 ${S.need}문제를 모두` : '모든 나라를'} 찾았어요! (남은 기회 보너스 +${S.lives*50})`
@@ -3400,6 +3427,34 @@ function endGame(status){
   $('#oLevel').textContent = S.level;
   $('#oWrong').textContent = S.wrong;
   setTimeout(() => $('#mOver').classList.add('show'), 500);
+}
+// 클리어하면: 이전 최고 점수와 비교 + 우리 반 순위(클리어 기록 기준, 이 대륙) 변화
+async function showRecordCompare(status, sid){
+  const box = $('#oRecord');
+  box.classList.add('hidden');
+  if (status !== 'clear' || !BASE) return;
+  box.innerHTML = '<span class="muted2">기록 확인 중…</span>'; box.classList.remove('hidden');
+  const all = await Remote.req('GET', '/sessions');
+  if (!all){ box.classList.add('hidden'); return; }
+  const cont = S.cont, me = sKey(player), score = S.score;
+  // 이번 판을 뺀, 우리 반·이 대륙·클리어 기록
+  const before = Object.entries(all).filter(([id, r]) => id !== sid && r && r.status === 'clear' && r.continent === cont && r.grade == player.grade && r.cls == player.cls).map(([, r]) => r);
+  const myPrev = before.filter(r => sKey(r) === me).reduce((m, r) => Math.max(m, r.score || 0), -1);
+  const after = before.concat([{grade:player.grade, cls:player.cls, num:player.num, name:player.name, continent:cont, score, status:'clear'}]);
+  const rb = rankRows(before, cont).find(e => e.key === me), ra = rankRows(after, cont).find(e => e.key === me);
+  const n = rankRows(after, cont).length;
+  let html = '';
+  if (myPrev < 0){
+    html = `🎉 <b>첫 클리어!</b><br>우리 반 ${CONTS[cont].name} 순위 <span class="up">${ra.rank}위</span> / ${n}명으로 올라갔어요!`;
+  } else if (score > myPrev){
+    html = `🔥 <b>최고 기록 갱신!</b> ${myPrev.toLocaleString()}점 → ${score.toLocaleString()}점 <span class="up">(+${(score - myPrev).toLocaleString()}점)</span>`;
+    const up = rb.rank - ra.rank;
+    html += up > 0 ? `<br>우리 반 순위 ${rb.rank}위 → <b>${ra.rank}위</b> <span class="up">(${up}계단 상승!)</span>`
+                   : `<br>우리 반 순위 <b>${ra.rank}위</b> / ${n}명 (순위 유지)`;
+  } else {
+    html = `내 최고 기록은 <b>${myPrev.toLocaleString()}점</b>이에요. ${myPrev - score === 0 ? '최고 기록과 같아요!' : `이번 판은 ${(myPrev - score).toLocaleString()}점 모자랐어요.`}<br><span class="muted2">우리 반 순위 ${rb.rank}위 / ${n}명</span>`;
+  }
+  box.innerHTML = html;
 }
 $('#oRetry').onclick = () => {$('#mOver').classList.remove('show'); startGame(S.cont);};
 $('#oHome').onclick  = () => {$('#mOver').classList.remove('show'); showScreen('select'); Presence.set('select');};
@@ -3618,9 +3673,10 @@ const Rank = {
   render(){
     if (!this.data){ $('#rkList').innerHTML = '<li style="display:block;text-align:center;color:#64748b">불러오는 중…</li>'; return; }
     const from = dateFrom(this.date);
-    const list = rankRows(this.data.filter(r => (r.startedAt||0) >= from), this.cont);
+    // 학생용 순위: 끝까지 클리어한 판만
+    const list = rankRows(this.data.filter(r => (r.startedAt||0) >= from && r.status === 'clear'), this.cont);
     const me = sKey(player), mine = list.find(e => e.key === me);
-    $('#rkMe').textContent = mine ? `내 순위: ${mine.rank}위 / ${list.length}명 · ${mine.score.toLocaleString()}점` : '아직 이 조건의 내 기록이 없어요.';
+    $('#rkMe').textContent = mine ? `내 순위: ${mine.rank}위 / ${list.length}명 · ${mine.score.toLocaleString()}점` : '아직 클리어한 기록이 없어요. 끝까지 클리어하면 순위에 올라가요!';
     $('#rkList').innerHTML = rankHtml(list, this.cont, me, false);
   }
 };
@@ -3709,6 +3765,37 @@ const Teacher = {
     // 반 목록
     const cs = [...new Set(this.rows().map(r=>r.cls).concat(Object.values(this.presence).map(p=>p&&p.cls)).filter(x=>x!=null))].sort((a,b)=>a-b), fc = $('#fClass'), cur = fc.value;
     if (fc.options.length-1 !== cs.length){ fc.innerHTML='<option value="">전체 반</option>'+cs.map(x=>`<option value="${esc(x)}">${esc(x)}반</option>`).join(''); fc.value = cur; }
+
+    /* ---------- 반 탭 ---------- */
+    const from0 = dateFrom($('#fDate').value);
+    const clsMap = new Map();     // '학년-반' -> 학생 수
+    const addCls = (r, ok) => { if (!ok || r.grade == null || r.cls == null) return; const k = r.grade + '-' + r.cls; if (!clsMap.has(k)) clsMap.set(k, new Set()); clsMap.get(k).add(r.num + '|' + r.name); };
+    this.rows().forEach(r => addCls(r, (r.startedAt||0) >= from0));
+    Object.values(this.presence).forEach(p => p && addCls(p, (p.seen||0) >= from0));
+    const clsKeys = [...clsMap.keys()].sort((a,b) => { const [ga,ca]=a.split('-').map(Number), [gb,cb]=b.split('-').map(Number); return ga-gb || ca-cb; });
+    const curKey = g && c ? g + '-' + c : '';
+    $('#clsTabs').innerHTML = `<button class="cls-tab ${curKey ? '' : 'on'}" data-cls="">전체</button>` +
+      clsKeys.map(k => { const [gg,cc] = k.split('-'); return `<button class="cls-tab ${k===curKey?'on':''}" data-cls="${k}">${gg}학년 ${cc}반<small>${clsMap.get(k).size}명</small></button>`; }).join('');
+
+    /* ---------- 반별 요약 (반을 고르지 않았을 때) ---------- */
+    $('#clsSumBox').style.display = c ? 'none' : '';
+    if (!c){
+      const ks = Object.keys(CONTS);
+      const per = new Map();
+      for (const r of this.filtered(true)){
+        if (!CONTS[r.continent]) continue;
+        const k = r.grade + '-' + r.cls;
+        let e = per.get(k); if (!e){ e = {k, grade:r.grade, cls:r.cls, students:new Set(), plays:0, best:{}}; per.set(k, e); }
+        e.students.add(r.num + '|' + r.name); e.plays++;
+        const b = e.best[r.continent];
+        if (!b || (r.score||0) > b.score) e.best[r.continent] = {score:r.score||0, name:r.name, num:r.num};
+      }
+      const list = [...per.values()].sort((a,b) => a.grade-b.grade || a.cls-b.cls);
+      $('#csHead').innerHTML = '<tr><th>학년-반</th><th>참여 학생</th><th>판 수</th>' + ks.map(k => `<th>${CONTS[k].name} 1등</th>`).join('') + '</tr>';
+      $('#csBody').innerHTML = list.length ? list.map(e => `<tr class="clickable" data-cls="${e.k}"><td><b>${esc(e.grade)}-${esc(e.cls)}</b></td><td>${e.students.size}명</td><td>${e.plays}</td>` +
+        ks.map(k => e.best[k] ? `<td><span class="top">${esc(e.best[k].name)}<small>${e.best[k].score.toLocaleString()}점</small></span></td>` : '<td class="muted">—</td>').join('') + '</tr>').join('')
+        : `<tr><td colspan="${ks.length+3}" class="emptyrow">기록이 없어요.</td></tr>`;
+    }
 
     /* ---------- 실시간 현황 (학생별) ---------- */
     const now = this.now(), from = dateFrom($('#fDate').value);
@@ -3812,6 +3899,17 @@ document.querySelectorAll('#recTable th[data-k]').forEach(th => th.onclick = () 
   Teacher.render();
 });
 $('#tCsv').onclick = () => Teacher.csv();
+// 반 탭·반별 요약 줄을 누르면 그 반만 보기
+const pickClass = key => {
+  const fg = $('#fGrade'), fc = $('#fClass');
+  if (!key){ fg.value = ''; fc.value = ''; Teacher.render(); return; }
+  const [g, c] = key.split('-');
+  fg.value = g;
+  if (![...fc.options].some(o => o.value === c)) fc.add(new Option(c + '반', c));
+  fc.value = c; Teacher.render(); scrollTo({top:0, behavior:'smooth'});
+};
+$('#clsTabs').addEventListener('click', e => { const b = e.target.closest('[data-cls]'); if (b) pickClass(b.dataset.cls); });
+$('#csBody').addEventListener('click', e => { const tr = e.target.closest('[data-cls]'); if (tr) pickClass(tr.dataset.cls); });
 $('#openGrid').addEventListener('click', async e => {
   const b = e.target.closest('[data-og]'); if (!b || !BASE) return;
   const k = b.dataset.og, v = !isOpen(k);
