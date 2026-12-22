@@ -342,7 +342,7 @@ td.muted{color:#94a3b8;font-size:13px}
       </ul>
     </div>
     <button class="teacher-link teacher-open" id="btnTeacher">👩‍🏫 선생님 현황판</button>
-    <div style="text-align:center;font-size:12px;color:#94a3b8;margin-top:10px">버전 12.22-B</div>
+    <div style="text-align:center;font-size:12px;color:#94a3b8;margin-top:10px">버전 12.22-C</div>
   </div>
 </section>
 
@@ -364,7 +364,7 @@ td.muted{color:#94a3b8;font-size:13px}
       <h2><span class="step">2</span>도전할 대륙을 고르세요</h2>
       <div class="conts" id="contList"></div>
       <p class="sel-tip" id="selTip">대륙을 누르면 바로 게임이 시작돼요.</p>
-      <p class="sel-tip" style="margin-top:4px;color:#94a3b8">버전 12.22-B</p>
+      <p class="sel-tip" style="margin-top:4px;color:#94a3b8">버전 12.22-C</p>
     </div>
   </div>
 </section>
@@ -3383,11 +3383,11 @@ function onCountryClick(id, x, y){
     toast(`정답! ${META[id].n} +${pts}점` + (S.combo>=3 ? ` · ${S.combo}연속` : ''), 'ok');
     if (isSubset() || isLv4()){
       if (S.solved.size === S.targets.length){
-        if (S.level >= maxLevel()){ updHud(); Session.push(true); return endGame('clear'); }
+        if (S.level >= maxLevel()){ updHud(); return endGame('clear'); }
         stageClear(S.level + 1, stageMsg(S.level + 1), false, nextLevel);
       }
     } else {
-      if (S.solved.size === gameIds.length){ updHud(); Session.push(true); return endGame('clear'); }
+      if (S.solved.size === gameIds.length){ updHud(); return endGame('clear'); }
       const newLv = Math.min(maxLevel(), 1 + Math.floor(S.solved.size / perLevel()));
       if (newLv > S.level){
         stageClear(newLv, stageMsg(newLv), false, () => { S.level = newLv; applyLabels(); showBanner(`LEVEL ${newLv}<small>${labelRate(newLv)===0?'이제 지도에 이름이 없어요!':'지도 이름이 줄어들어요'}</small>`); });
@@ -3443,6 +3443,7 @@ async function showRecordCompare(status, sid){
   box.classList.add('hidden');
   if (status !== 'clear' || !BASE) return;
   box.innerHTML = '<span class="muted2">기록 확인 중…</span>'; box.classList.remove('hidden');
+  await Session.q;                          // 이번 판 기록 전송이 끝난 뒤에 불러오기
   const all = await Remote.req('GET', '/sessions');
   if (!all){ box.classList.add('hidden'); return; }
   const cont = S.cont, me = sKey(player), score = S.score;
@@ -3546,32 +3547,54 @@ addEventListener('pagehide', () => { if (Presence.key){ Presence.state = 'left';
 /* ---------------- 게임 기록 전송 (기기에는 저장하지 않음) ---------------- */
 const TS = {'.sv':'timestamp'};
 const Session = {
-  hb:null, pending:null,
+  hb:null, pending:null, q:Promise.resolve(), pushQueued:false,
   data(){
     return {score:S.score, lives:S.lives, level:S.level, solved:S.correct, total:S.need, wrong:S.wrong, miss:S.miss,
             status: S.running ? (S.paused ? 'paused' : 'playing') : S.status, playSec: Math.round((Date.now()-S.startTs)/1000), updatedAt: TS};
+  },
+  // 기록은 반드시 보낸 순서대로 하나씩 전송 (앞의 요청이 늦게 도착해 클리어 기록을 덮어쓰지 않도록)
+  send(method, sid, body, opt){
+    opt = opt || {};
+    const job = async () => {
+      const b = typeof body === 'function' ? body() : body;   // 보낼 때의 최신 내용
+      if (b === null) return;
+      for (let i = 0; i < (opt.retry || 1); i++){
+        await Remote.req(method, '/sessions/' + sid, b, opt.keepalive);
+        if (Remote.ok) return;
+        await new Promise(r => setTimeout(r, 1000 * (i + 1)));
+      }
+    };
+    this.q = this.q.then(job, job);
+    return this.q;
   },
   start(){
     if (!BASE) return;
     S.sid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     S.status = 'playing';
-    Remote.req('PUT', '/sessions/' + S.sid, {grade:player.grade, cls:player.cls, num:player.num, name:player.name,
-      continent:S.cont, ...this.data(), startedAt: TS});
+    this.send('PUT', S.sid, {grade:player.grade, cls:player.cls, num:player.num, name:player.name,
+      continent:S.cont, ...this.data(), startedAt: TS}, {retry:3});
     clearInterval(this.hb);
     this.hb = setInterval(() => { if (S.running) this.push(true); }, 8000);
   },
   push(now){
     Presence.send(now);
-    if (!BASE || !S.sid) return;
-    if (now){ clearTimeout(this.pending); this.pending=null; Remote.req('PATCH', '/sessions/' + S.sid, this.data()); return; }
+    if (!BASE || !S.sid || !S.running) return;
+    if (now){ clearTimeout(this.pending); this.pending=null; this.queuePush(); return; }
     if (this.pending) return;
-    this.pending = setTimeout(() => { this.pending = null; Remote.req('PATCH', '/sessions/' + S.sid, this.data()); }, 700);
+    this.pending = setTimeout(() => { this.pending = null; this.queuePush(); }, 700);
+  },
+  // 진행 상황은 줄에 하나만 세워 두고, 차례가 오면 그때의 최신 내용을 보냄 (게임이 끝났으면 보내지 않음)
+  queuePush(){
+    if (!S.sid || !S.running || this.pushQueued) return;
+    this.pushQueued = true; const sid = S.sid;
+    this.send('PATCH', sid, () => { this.pushQueued = false; return (S.running && S.sid === sid) ? this.data() : null; });
   },
   end(status, keepalive){
     S.status = status;
     clearInterval(this.hb); clearTimeout(this.pending); this.pending = null;
     if (!BASE || !S.sid) return;
-    Remote.req('PATCH', '/sessions/' + S.sid, {...this.data(), status, endedAt: TS}, keepalive);
+    // 마지막 기록: 실패하면 3번까지 다시 보냄. 창을 닫아도 전송되도록 keepalive 사용
+    this.send('PATCH', S.sid, {...this.data(), status, endedAt: TS}, {retry:3, keepalive:true});
     S.sid = null;
   }
 };
