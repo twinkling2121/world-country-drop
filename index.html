@@ -114,6 +114,7 @@ label.f input:focus,label.f select:focus{border-color:var(--brand)}
 .lbl{font-weight:700;fill:#334155;text-anchor:middle;dominant-baseline:central;pointer-events:none;paint-order:stroke;stroke:rgba(255,255,255,.9);stroke-linejoin:round}
 .lbl.solved{fill:#14532d}
 .lbl.off{display:none}
+.lbl.refname{fill:#9a9184;font-weight:600}
 .lbl.ref{fill:#78716c;font-weight:600;font-style:italic}
 .overlay{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .fx{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
@@ -334,7 +335,7 @@ td.muted{color:#94a3b8;font-size:13px}
         <li>정답은 <b style="color:var(--ok)">초록색</b>, 오답은 <b style="color:var(--bad)">빨간색</b>으로 깜빡여요. 맞힌 나라는 다시 나오지 않아요.</li>
         <li><b>몬순 아시아·건조 아시아</b>: 단계마다 10문제씩 4단계(40문제)로 진행돼요. 단계가 오를수록 지도의 나라 이름이 줄어들고, 4단계에서는 이름이 모두 사라져요.</li>
         <li><b>유럽</b>: 1·2단계는 서유럽·북유럽, 3·4단계는 동유럽·발칸에서 랜덤 15개씩 나오고, 5단계는 30개 모두 나와요. 1·3단계는 문제로 나오는 나라 이름만 보이고, 2·4·5단계는 이름 없이 찾아요.</li>
-        <li><b>아프리카</b>: 1·2단계는 북부 아프리카 10개, 3·4단계는 중남부 아프리카에서 랜덤 15개, 5단계는 25개 모두 나와요. 1·3단계는 문제로 나오는 나라 이름만 보이고, 2·4·5단계는 이름 없이 찾아요.</li>
+        <li><b>아프리카</b>: 1·2단계는 북부 아프리카 10개, 3·4·5단계는 중남부 아프리카 주요 20개가 나와요. 1·3단계는 이름이 보이고, 4단계는 절반만, 2·5단계는 이름 없이 찾아요. 문제로 나오지 않는 나라는 회색이에요.</li>
         <li><b>북·남아메리카</b>: 4단계 동안 단계마다 모든 나라가 한 번씩 나와요. 단계가 오를수록 지도의 나라 이름이 줄어들고, 4단계에서는 이름이 모두 사라져요.</li>
         <li><b>오세아니아</b>: 단계가 올라갈수록 지도에 표시되는 나라 이름이 줄어들어요.</li>
         <li>단계가 올라갈수록 이름이 빨리 떨어져요. 줄어든 기회는 다시 늘어나지 않아요.</li>
@@ -342,7 +343,7 @@ td.muted{color:#94a3b8;font-size:13px}
       </ul>
     </div>
     <button class="teacher-link teacher-open" id="btnTeacher">👩‍🏫 선생님 현황판</button>
-    <div style="text-align:center;font-size:12px;color:#94a3b8;margin-top:10px">버전 12.21-G</div>
+    <div style="text-align:center;font-size:12px;color:#94a3b8;margin-top:10px">버전 12.22-A</div>
   </div>
 </section>
 
@@ -364,7 +365,7 @@ td.muted{color:#94a3b8;font-size:13px}
       <h2><span class="step">2</span>도전할 대륙을 고르세요</h2>
       <div class="conts" id="contList"></div>
       <p class="sel-tip" id="selTip">대륙을 누르면 바로 게임이 시작돼요.</p>
-      <p class="sel-tip" style="margin-top:4px;color:#94a3b8">버전 12.21-G</p>
+      <p class="sel-tip" style="margin-top:4px;color:#94a3b8">버전 12.22-A</p>
     </div>
   </div>
 </section>
@@ -2896,9 +2897,10 @@ const CONTS = {
              groupB:['EE','LV','LT','PL','CZ','SK','HU','RO','BG','MD','UA','BY','RU','SI','HR','BA','RS','ME','XK','MK','AL','GR','CY'], nameB:'동유럽·발칸', lockGroups:true, proj:()=>d3.geoAzimuthalEqualArea().rotate([-8,-54]).clipAngle(80), box:[-25,34,45,71],
              fitPts:[[25.8,71.3],[-24.7,65.4],[-9.6,36.9],[34.7,35.5],[24.5,34.7],[14.5,35.7],[-5.6,35.9],[34.7,45]]},
   africa:   {name:'아프리카',   e:'🦁', subset:true,
-             // 1·2단계: 북부 아프리카 10개, 3·4단계: 중남부 아프리카(나머지)에서 15개, 5단계: 합쳐서 25개
+             // 1·2단계: 북부 아프리카 10개, 3·4·5단계: 중남부 아프리카 주요 20개(고정). 4단계는 이름 절반만, 나머지 19개 나라는 잠금
              groupA:['EG','LY','TN','DZ','MA','SD','MR','ML','NE','TD'], nameA:'북부 아프리카', nA:10,
-             groupB:'rest', nameB:'중남부 아프리카', nB:15, lockGroups:true,
+             groupB:['NG','GH','SN','CI','SL','CM','CD','CF','ET','KE','TZ','SO','SS','UG','AO','ZA','MG','NA','BW','ZM'], nameB:'중남부 아프리카', nB:20,
+             lockGroups:true, lockOthers:true, lastB:true, l4Half:true,
              labelShift:{GM:[2.7,1.0], SN:[-0.4,-0.9]}, labelDown:['GW'], proj:()=>d3.geoMercator(), box:[-19,-36,53,38]},
   namerica: {name:'북아메리카', e:'🗽', proj:()=>d3.geoConicEqualArea().parallels([20,60]).rotate([100,0]), box:[-170,7,-52,74], labelDown:['SV','CR'], labelShift:{GT:[-1.6,-0.5], HN:[1.2,0.2]}, levels4:true, allEach:true},
   samerica: {name:'남아메리카', e:'🦙', proj:()=>d3.geoMercator(), box:[-92,-56,-34,13], levels4:true, allEach:true, labelShift:{GY:[-1.2,-0.4], SR:[0.4,0.7]}, refs:[{n:'기아나(프)', at:[-52.6, 4.0], dx:0.6, dy:-1.4, anchor:'start'}]},
@@ -2971,7 +2973,7 @@ const player = {grade:'',cls:'',num:'',name:''};
   for (const k in CONTS){
     const b = document.createElement('button');
     b.className='cont-btn'; b.dataset.k=k;
-    b.innerHTML = `<div class="e">${CONTS[k].e}</div><div class="n">${CONTS[k].name}</div><div class="c">${CONTS[k].subset ? `${COUNT_BY_CONT[k]||0}개 중 ${(CONTS[k].nA||SUBSET_N)+(CONTS[k].nB||SUBSET_N)}개 · 5단계` : CONTS[k].levels4 ? `${COUNT_BY_CONT[k]||0}개 나라 · 4단계 ${CONTS[k].allEach ? (COUNT_BY_CONT[k]||0)*4 : LV4_N*4}문제` : `${COUNT_BY_CONT[k]||0}개 나라`}</div>`;
+    b.innerHTML = `<div class="e">${CONTS[k].e}</div><div class="n">${CONTS[k].name}</div><div class="c">${CONTS[k].subset ? `${CONTS[k].lockOthers ? '주요' : (COUNT_BY_CONT[k]||0) + '개 중'} ${(CONTS[k].nA||SUBSET_N)+(CONTS[k].nB||SUBSET_N)}개 · 5단계` : CONTS[k].levels4 ? `${COUNT_BY_CONT[k]||0}개 나라 · 4단계 ${CONTS[k].allEach ? (COUNT_BY_CONT[k]||0)*4 : LV4_N*4}문제` : `${COUNT_BY_CONT[k]||0}개 나라`}</div>`;
     b.dataset.desc = b.querySelector('.c').textContent;
     b.onclick = () => { if (!isOpen(k)){ alert(`${CONTS[k].name} 게임은 아직 닫혀 있어요.\n선생님이 열어 주시면 할 수 있어요.`); return; } startGame(k); };
     wrap.appendChild(b);
@@ -3117,10 +3119,9 @@ function applyLocks(){
   const C = CONTS[S.cont];
   for (const id of gameIds){
     let locked = false;
-    if (C.lockGroups && S.level <= 4){
-      const inA = C.groupA.includes(id);
-      locked = S.level <= 2 ? !inA : inA;
-    }
+    const inA = C.groupA && C.groupA.includes(id), inB = Array.isArray(C.groupB) && C.groupB.includes(id);
+    if (C.lockOthers && !inA && !inB) locked = true;                       // 문제로 나오지 않는 나라
+    else if (C.lockGroups && (S.level <= 4 || C.lastB)) locked = S.level <= 2 ? !inA : inA;
     (elById[id]||[]).forEach(n => n.classList.toggle('locked', locked));
   }
 }
@@ -3184,16 +3185,16 @@ function pickLv4(){
   return pick;
 }
 const maxLevel = () => CONTS[S.cont].subset ? 5 : isLv4() ? 4 : Math.floor((gameIds.length-1)/CONFIG.PER_LEVEL)+1;
-const nOf = lv => { const C = CONTS[S.cont]; const a = C.nA || SUBSET_N, b = C.nB || SUBSET_N; return lv <= 2 ? a : lv <= 4 ? b : a + b; };
+const nOf = lv => { const C = CONTS[S.cont]; const a = C.nA || SUBSET_N, b = C.nB || SUBSET_N; return lv <= 2 ? a : lv <= 4 ? b : (C.lastB ? b : a + b); };
 const isSubset = () => !!CONTS[S.cont].subset;
 
 // 랜덤 모드: 1·2단계 = A그룹 15개, 3·4단계 = B그룹 15개(A와 겹치지 않음), 5단계 = A+B 30개
 function targetsFor(lv){
   if (!isSubset()) return gameIds.slice();
-  return lv <= 2 ? S.setA.slice() : lv <= 4 ? S.setB.slice() : S.setA.concat(S.setB);
+  return lv <= 2 ? S.setA.slice() : lv <= 4 ? S.setB.slice() : (CONTS[S.cont].lastB ? S.setB.slice() : S.setA.concat(S.setB));
 }
 const grpName = lv => { const C = CONTS[S.cont]; return C.groupA ? (lv <= 2 ? C.nameA + '의 ' : lv <= 4 ? C.nameB + '의 ' : '') : ''; };
-const levelMsg = lv => lv === 1 ? `${grpName(1)}이름이 보이는 ${nOf(1)}개 나라를 익혀요` : lv === 2 ? `같은 ${nOf(2)}개 나라, 이제 이름 없이!` : lv === 3 ? `${grpName(3) || '새로운 '}${nOf(3)}개 나라! 이름을 보며 익혀요` : lv === 4 ? `같은 ${nOf(4)}개 나라, 이제 이름 없이!` : `마지막! 이름 없이 ${nOf(5)}개 나라 총정리`;
+const levelMsg = lv => lv === 1 ? `${grpName(1)}이름이 보이는 ${nOf(1)}개 나라를 익혀요` : lv === 2 ? `같은 ${nOf(2)}개 나라, 이제 이름 없이!` : lv === 3 ? `${grpName(3) || '새로운 '}${nOf(3)}개 나라! 이름을 보며 익혀요` : lv === 4 ? (CONTS[S.cont].l4Half ? `같은 ${nOf(4)}개 나라, 이제 절반은 이름 없이!` : `같은 ${nOf(4)}개 나라, 이제 이름 없이!`) : `마지막! 이름 없이 ${CONTS[S.cont].lastB ? grpName(3) : ''}${nOf(5)}개 나라 ${CONTS[S.cont].lastB ? '' : '총정리'}`;
 
 function startGame(contKey){
   S.cont = contKey;
@@ -3212,7 +3213,7 @@ function startGame(contKey){
         const sh = d3.shuffle(gameIds.slice());
         S.setA = sh.slice(0, SUBSET_N); S.setB = sh.slice(SUBSET_N, SUBSET_N*2);
       }
-      S.need = (S.setA.length + S.setB.length) * 3;
+      S.need = S.setA.length * 2 + S.setB.length * 2 + (C.lastB ? S.setB.length : S.setA.length + S.setB.length);
     } else { S.setA = []; S.setB = []; S.need = gameIds.length; }
     S.asked = {};
     if (isLv4()){ S.need = (CONTS[contKey].allEach ? gameIds.length : LV4_N) * 4; S.targets = pickLv4(); } else S.targets = targetsFor(1);
@@ -3225,11 +3226,12 @@ function startGame(contKey){
   });
 }
 
-let shownSet = new Set();   // 일반 모드에서 이번 단계에 이름을 보여 줄 나라
+let shownSet = new Set();
+let halfShown = new Set();   // (아프리카 4단계) 이름을 남겨 둘 절반   // 일반 모드에서 이번 단계에 이름을 보여 줄 나라
 function labelVisible(id){
   if (S.solved.has(id)) return true;
   // 랜덤 모드: 1·3단계는 문제로 나오는 15개 나라 이름만 보이고, 2·4·5단계는 모두 지움
-  if (isSubset()) return (S.level === 1 || S.level === 3) && S.targets.includes(id);
+  if (isSubset()) return ((S.level === 1 || S.level === 3) && S.targets.includes(id)) || (S.level === 4 && CONTS[S.cont].l4Half && halfShown.has(id));
   return shownSet.has(id);
 }
 function applyLabels(){
@@ -3245,10 +3247,14 @@ function applyLabels(){
     }
     shownSet = new Set(uns.slice(0, showN));
   }
+  const C = CONTS[S.cont];
   for (const id of gameIds){
     const t = labelById[id];
+    // 문제로 나오지 않는 나라(아프리카의 나머지 중남부 19개)는 회색 이름을 항상 보여 줌
+    const other = C.lockOthers && !C.groupA.includes(id) && !(Array.isArray(C.groupB) && C.groupB.includes(id));
+    t.classList.toggle('refname', !!other);
     t.classList.toggle('solved', S.solved.has(id));
-    t.classList.toggle('off', !labelVisible(id));
+    t.classList.toggle('off', !other && !labelVisible(id));
   }
 }
 
@@ -3331,6 +3337,8 @@ $('#sgNext').onclick = () => {
   updHud(); Session.push(true);
 };
 function stageMsg(lv){
+  if (isSubset() && lv === 4 && CONTS[S.cont].l4Half) return `이번엔 같은 ${nOf(4)}개 나라 중 절반은 이름 없이 찾아요. 조금 더 빨라져요.`;
+  if (isSubset() && lv === 5 && CONTS[S.cont].lastB) return `마지막 단계! ${grpName(3)}${nOf(5)}개 나라를 이름 없이 모두 찾아요.`;
   if (isSubset()) return lv === 2 || lv === 4 ? `이번엔 같은 ${nOf(lv)}개 나라를 이름 없이 찾아요. 조금 더 빨라져요.`
     : lv === 3 ? `이번엔 ${grpName(3) || '새로운 '}${nOf(3)}개 나라가 나와요. 이름을 보며 위치를 익혀요.` : `마지막 단계! ${nOf(5)}개 나라를 이름 없이 모두 찾아요.`;
   if (isLv4() && !CONTS[S.cont].allEach)        // 몬순/건조 아시아
@@ -3348,6 +3356,7 @@ function bannerMsg(lv){
 
 function nextLevel(){
   S.level++;
+  if (S.level === 4 && CONTS[S.cont].l4Half){ const sh = d3.shuffle(S.setB.slice()); halfShown = new Set(sh.slice(0, Math.ceil(sh.length/2))); }
   for (const id of S.solved) (elById[id]||[]).forEach(n => n.classList.remove('solved'));
   S.solved = new Set();
   S.targets = isLv4() ? pickLv4() : targetsFor(S.level);
