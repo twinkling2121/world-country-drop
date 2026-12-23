@@ -288,6 +288,7 @@ td.muted{color:#94a3b8;font-size:13px}
 .guide code,.guide pre{background:#f1f5f9;border-radius:6px;padding:1px 6px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
 .guide pre{padding:10px;overflow:auto;margin:6px 0}
 .guide ol{padding-left:20px}
+#mapwrap svg{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </style>
 </head>
 <body>
@@ -342,7 +343,7 @@ td.muted{color:#94a3b8;font-size:13px}
       </ul>
     </div>
     <button class="teacher-link teacher-open" id="btnTeacher">👩‍🏫 선생님 현황판</button>
-    <div style="text-align:center;font-size:12px;color:#94a3b8;margin-top:10px">버전 12.22-C</div>
+    <div style="text-align:center;font-size:12px;color:#94a3b8;margin-top:10px">버전 12.23-A</div>
   </div>
 </section>
 
@@ -364,7 +365,7 @@ td.muted{color:#94a3b8;font-size:13px}
       <h2><span class="step">2</span>도전할 대륙을 고르세요</h2>
       <div class="conts" id="contList"></div>
       <p class="sel-tip" id="selTip">대륙을 누르면 바로 게임이 시작돼요.</p>
-      <p class="sel-tip" style="margin-top:4px;color:#94a3b8">버전 12.22-C</p>
+      <p class="sel-tip" style="margin-top:4px;color:#94a3b8">버전 12.23-A</p>
     </div>
   </div>
 </section>
@@ -3145,11 +3146,33 @@ svg.on('mouseover', e => {const el=e.target.closest?.('[data-id]'); if(el) setHo
    .on('mouseout',  e => {const el=e.target.closest?.('[data-id]'); if(el) setHover(el.dataset.id, false);});
 function setHover(id, on){(elById[id]||[]).forEach(n=>n.classList.toggle('hov', on && !S.solved.has(id)));}
 
-svg.on('click', e => {
-  const el = e.target.closest && e.target.closest('[data-id]');
+// 터치·애플펜슬: 브라우저의 click 대신 직접 '톡' 판정 (손이 살짝 미끄러져도 인정, 지도 끌기·확대와는 구분)
+function hitCountry(target, cx, cy){
+  const el = target && target.closest && target.closest('[data-id]');
   if (!el) return;
   const r = $('#mapwrap').getBoundingClientRect();
-  onCountryClick(el.dataset.id, e.clientX - r.left, e.clientY - r.top);
+  onCountryClick(el.dataset.id, cx - r.left, cy - r.top);
+}
+const TAP = {down:null, multi:false, lastAt:0};
+svg.node().addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse') return;
+  if (TAP.down){ TAP.multi = true; return; }               // 두 손가락(확대)은 톡이 아님
+  TAP.down = {id:e.pointerId, x:e.clientX, y:e.clientY, t:performance.now(), target:e.target}; TAP.multi = false;
+}, true);
+svg.node().addEventListener('pointerup', e => {
+  const d = TAP.down;
+  if (!d || e.pointerId !== d.id) return;
+  TAP.down = null;
+  if (TAP.multi) return;
+  const lim = e.pointerType === 'pen' ? 14 : 12;
+  if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > lim || performance.now() - d.t > 800) return;   // 끌기·길게 누르기는 제외
+  TAP.lastAt = performance.now();
+  hitCountry(d.target, e.clientX, e.clientY);
+}, true);
+svg.node().addEventListener('pointercancel', e => { if (TAP.down && e.pointerId === TAP.down.id) TAP.down = null; }, true);
+svg.on('click', e => {
+  if (performance.now() - TAP.lastAt < 900) return;          // 방금 톡으로 처리한 것은 다시 세지 않음
+  hitCountry(e.target, e.clientX, e.clientY);
 });
 
 /* ==========================================================
